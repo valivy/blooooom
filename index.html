@@ -1,0 +1,3182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLOOMIE — Interactive Learning & Quiz Platform</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka & Nunito for playful, crisp readability -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- QRCode.js for instant scannable room QR codes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            sans: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            bloomPink: '#FF6B9D',
+            bloomPinkLight: '#FFE4EE',
+            bloomYellow: '#FFD166',
+            bloomYellowLight: '#FFF7DF',
+            bloomOrange: '#FF9F43',
+            bloomMint: '#6BCB77',
+            bloomMintLight: '#E6F9E8',
+            bloomLavender: '#A685E2',
+            bloomLavenderLight: '#F3EEFF',
+            bloomCream: '#FFFDF9',
+          },
+          boxShadow: {
+            'kawaii': '0 10px 25px -5px rgba(255, 107, 157, 0.16), 0 8px 10px -6px rgba(166, 133, 226, 0.12)',
+            'card': '0 6px 0px rgba(0, 0, 0, 0.06)',
+            'btn-pink': '0 5px 0px #D9487A',
+            'btn-yellow': '0 5px 0px #D9A326',
+            'btn-mint': '0 5px 0px #489E53',
+            'btn-lavender': '0 5px 0px #7C5BB8',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #FFF5F8 0%, #FFFDF7 48%, #F4F0FF 100%);
+      color: #2D2A32;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .pixel-art {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .btn-push {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .btn-push:hover:not(:disabled) {
+      filter: brightness(1.03);
+      transform: translateY(-2px);
+    }
+    .btn-push:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0px rgba(0,0,0,0.12) !important;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes bounceHappy {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-14px) scale(1.06); }
+      70% { transform: translateY(-4px) scale(0.98); }
+    }
+    .animate-happy {
+      animation: bounceHappy 0.7s ease;
+    }
+
+    /* Kahoot-style answer cards */
+    .ans-red { background: #FF5964; box-shadow: 0 5px 0 #C93640; }
+    .ans-blue { background: #35A7FF; box-shadow: 0 5px 0 #1C7BC4; }
+    .ans-yellow { background: #FFBE0B; box-shadow: 0 5px 0 #C79100; color: #2D2A32; }
+    .ans-green { background: #38B000; box-shadow: 0 5px 0 #247300; }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #FFF5F8; }
+    ::-webkit-scrollbar-thumb { background: #FFC2D6; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #FF8FB5; }
+  </style>
+</head>
+<body class="selection:bg-pink-200 selection:text-pink-900">
+
+  <!-- ==================== GLOBAL TOAST / NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed top-20 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-pink-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand / Lotus Logo -->
+      <button onclick="UI.navigate('home')" class="flex items-center gap-2.5 group text-left focus:outline-none">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-400 via-rose-400 to-amber-300 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+          <!-- Custom Lotus SVG -->
+          <svg class="w-6 h-6 text-white" viewBox="0 0 32 32" fill="currentColor">
+            <path d="M16 5C13.5 9.5 12.5 13.5 16 18C19.5 13.5 18.5 9.5 16 5Z"/>
+            <path d="M9.5 9C8.5 13.5 10 17.5 14.5 20C13.5 15.5 12 12 9.5 9Z" opacity="0.88"/>
+            <path d="M22.5 9C23.5 13.5 22 17.5 17.5 20C18.5 15.5 20 12 22.5 9Z" opacity="0.88"/>
+            <path d="M5 15C6 19.5 9.5 22.5 14.5 22.5C12 19.5 8.5 17 5 15Z" opacity="0.75"/>
+            <path d="M27 15C26 19.5 22.5 22.5 17.5 22.5C20 19.5 23.5 17 27 15Z" opacity="0.75"/>
+            <ellipse cx="16" cy="24.5" rx="7" ry="2.2" opacity="0.9"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-display font-bold text-xl sm:text-2xl tracking-tight bg-gradient-to-r from-pink-500 via-orange-400 to-amber-500 bg-clip-text text-transparent">BLOOMIE</span>
+          <span class="hidden md:inline-block ml-1.5 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-pink-100 text-pink-600">Live Quiz</span>
+        </div>
+      </button>
+
+      <!-- Right Controls: Cloud Status, Sound Toggle, Stars, Profile/Shop -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <!-- Cloud Sync Pill -->
+        <div id="cloud-status-badge" title="Multiplayer Cloud Status" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="cloud-status-text">Cloud Live</span>
+        </div>
+
+        <!-- Mute / Unmute Sound Button -->
+        <button id="sound-toggle-btn" onclick="SoundFX.toggleMute()" title="Toggle Sound Effects" class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold text-sm btn-push flex items-center gap-1">
+          <span id="sound-icon">🔊</span>
+        </button>
+
+        <!-- Star Balance Pill -->
+        <button onclick="ShopModal.open()" title="Open Star Shop" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-100 to-yellow-100 hover:from-amber-200 hover:to-yellow-200 border border-amber-300 text-amber-900 font-extrabold text-sm btn-push">
+          <span>⭐</span>
+          <span id="header-stars-count">0</span>
+        </button>
+
+        <!-- Equipped Avatar & Profile Trigger -->
+        <button onclick="ProfileModal.open()" class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-2xl bg-pink-50 hover:bg-pink-100 border border-pink-200 transition btn-push">
+          <div id="header-avatar-preview" class="w-8 h-8 rounded-xl bg-white flex items-center justify-center shadow-inner overflow-hidden"></div>
+          <span id="header-nickname" class="font-bold text-xs sm:text-sm text-gray-800 max-w-[90px] truncate">Player</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN APPLICATION CONTAINER ==================== -->
+  <main id="app-root" class="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== 1. HOME SCREEN ==================== -->
+    <section id="view-home" class="animate-pop">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-white border-2 border-pink-100 shadow-kawaii p-6 sm:p-10 mb-8">
+        <div class="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-pink-100/70 blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-amber-100/70 blur-2xl pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8">
+          <div class="text-center lg:text-left max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-pink-50 border border-pink-200 text-pink-600 font-bold text-xs sm:text-sm mb-4">
+              <span>🌸</span>
+              <span>Interactive Cross-Device Quiz Universe</span>
+            </div>
+            <h1 class="font-display text-3xl sm:text-5xl font-bold text-gray-900 leading-tight mb-3">
+              Learn, Compete & Bloom Together in <span class="text-pink-500">Real Time!</span>
+            </h1>
+            <p class="text-gray-600 text-base sm:text-lg font-medium mb-6">
+              Create instant AI-powered quizzes on any subject, host live multiplayer battles across phones & laptops, and collect kawaii pixel avatars!
+            </p>
+
+            <!-- Primary Action Buttons (Kahoot Style) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <button onclick="UI.navigate('host-setup')" class="btn-push flex flex-col items-center justify-center gap-1.5 py-4 px-5 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-500 text-white font-display font-bold text-lg shadow-btn-pink">
+                <span class="text-2xl">🎓</span>
+                <span>HOST A GAME</span>
+                <span class="text-[11px] font-sans font-semibold opacity-90">Teacher / Live PIN</span>
+              </button>
+
+              <button onclick="UI.navigate('join')" class="btn-push flex flex-col items-center justify-center gap-1.5 py-4 px-5 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-400 text-gray-900 font-display font-bold text-lg shadow-btn-yellow">
+                <span class="text-2xl">📱</span>
+                <span>JOIN A GAME</span>
+                <span class="text-[11px] font-sans font-bold opacity-80">Enter PIN or Scan QR</span>
+              </button>
+
+              <button onclick="UI.navigate('solo-setup')" class="btn-push flex flex-col items-center justify-center gap-1.5 py-4 px-5 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white font-display font-bold text-lg shadow-btn-mint">
+                <span class="text-2xl">🚀</span>
+                <span>SOLO PRACTICE</span>
+                <span class="text-[11px] font-sans font-semibold opacity-90">1 to 50+ Questions</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Student Companion & Avatar Card -->
+          <div class="w-full max-w-sm bg-gradient-to-b from-pink-50/90 to-purple-50/90 border-2 border-pink-200 rounded-3xl p-5 text-center shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white text-pink-600 shadow-xs">Your Companion</span>
+              <span id="home-avatar-rarity" class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">STARTER</span>
+            </div>
+
+            <div id="home-avatar-stage" onclick="ProfileModal.open()" class="cursor-pointer mx-auto my-3 w-28 h-28 rounded-3xl bg-white border-2 border-pink-200 flex items-center justify-center shadow-md animate-float hover:scale-105 transition"></div>
+
+            <h3 id="home-player-name" class="font-display font-bold text-xl text-gray-800 mb-0.5">Player</h3>
+            <p id="home-avatar-title" class="text-xs font-bold text-pink-500 mb-4">Strawberry Cat</p>
+
+            <!-- Avatar Selector + STAR SHOP Button right next to each other -->
+            <div class="flex items-center gap-2">
+              <button onclick="ProfileModal.open()" class="flex-1 py-2.5 px-3 rounded-xl bg-white hover:bg-pink-50 border-2 border-pink-200 text-pink-600 font-extrabold text-xs sm:text-sm btn-push">
+                🎨 Avatars
+              </button>
+              <button onclick="ShopModal.open()" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 text-gray-900 font-extrabold text-xs sm:text-sm shadow-sm btn-push">
+                STAR SHOP ⭐
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Access Secondary Bar (Saved Quizzes, Progress, Bunny Guide) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <button onclick="UI.navigate('my-quizzes')" class="btn-push flex items-center gap-4 p-4 rounded-2xl bg-white border border-purple-100 shadow-sm hover:border-purple-300 text-left">
+          <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl shrink-0">📚</div>
+          <div>
+            <h4 class="font-display font-bold text-gray-800 text-base">My Quizzes & Library</h4>
+            <p class="text-xs text-gray-500 font-semibold">Launch, edit, or improve existing quizzes</p>
+          </div>
+        </button>
+
+        <button onclick="UI.navigate('progress')" class="btn-push flex items-center gap-4 p-4 rounded-2xl bg-white border border-emerald-100 shadow-sm hover:border-emerald-300 text-left">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl shrink-0">🏆</div>
+          <div>
+            <h4 class="font-display font-bold text-gray-800 text-base">Stars & Progress</h4>
+            <p class="text-xs text-gray-500 font-semibold"><span id="home-completed-count">0</span> quizzes played • Best scores</p>
+          </div>
+        </button>
+
+        <button onclick="BunnyAssistant.toggle()" class="btn-push flex items-center gap-4 p-4 rounded-2xl bg-white border border-pink-100 shadow-sm hover:border-pink-300 text-left">
+          <div class="w-12 h-12 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center text-2xl shrink-0">🐰</div>
+          <div>
+            <h4 class="font-display font-bold text-gray-800 text-base">Ask Bloomie Bunny AI</h4>
+            <p class="text-xs text-gray-500 font-semibold">Grammar tips, explanations & study help</p>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. HOST SETUP & UNIVERSAL AI GENERATOR ==================== -->
+    <section id="view-host-setup" class="hidden animate-pop">
+      <div class="flex items-center justify-between mb-6">
+        <button onclick="UI.navigate('home')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 font-bold text-sm text-gray-700 hover:bg-gray-50 btn-push">
+          ← Back Home
+        </button>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-gray-900">Create or Host a Quiz</h2>
+        <button onclick="UI.navigate('my-quizzes')" class="px-4 py-2 rounded-xl bg-purple-100 text-purple-700 font-bold text-sm hover:bg-purple-200 btn-push">
+          Saved Quizzes
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left/Main Form: Universal AI Quiz Generator -->
+        <div class="lg:col-span-2 bg-white rounded-3xl border-2 border-pink-100 shadow-kawaii p-6 sm:p-8">
+          <div class="flex items-center justify-between gap-2 mb-5">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">✨</span>
+              <div>
+                <h3 class="font-display text-xl font-bold text-gray-900">Universal AI Question Generator</h3>
+                <p class="text-xs text-gray-500 font-semibold">English Grammar, Vocabulary, Math, Science, History, Coding & more</p>
+              </div>
+            </div>
+            <button onclick="AIQuizImproverModal.open()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-xs btn-push">
+              🪄 Improve Existing Quiz
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Quiz Title -->
+            <div>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Quiz Title</label>
+              <input id="ai-quiz-title" type="text" placeholder="e.g., B2 Future Perfect Challenge or Solar System Explorer" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-400 focus:outline-none font-bold text-gray-800" />
+            </div>
+
+            <!-- Subject/Topic & Specific Subtopic -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Subject / Topic <span class="text-pink-500">*</span></label>
+                <input id="ai-topic" type="text" placeholder="e.g., Passive Voice, Fractions, World War II..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-400 focus:outline-none font-bold text-gray-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Specific Subtopic</label>
+                <input id="ai-subtopic" type="text" placeholder="e.g., Present & Past Simple Passive, Time expressions" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-400 focus:outline-none font-bold text-gray-800" />
+              </div>
+            </div>
+
+            <!-- MANDATORY STUDENT AGE / AGE RANGE GATE -->
+            <div class="p-4 rounded-2xl bg-pink-50/80 border-2 border-pink-200">
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-extrabold uppercase tracking-wider text-pink-700">
+                  Student Age / Age Range <span class="text-rose-600">* (Required before generating)</span>
+                </label>
+                <span class="text-[11px] font-bold text-pink-600">Adapts tone & examples</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="age-range-buttons">
+                <button type="button" data-age="Children (6-12)" onclick="HostSetup.selectAge('Children (6-12)', this)" class="age-btn py-2.5 px-3 rounded-xl bg-white border-2 border-pink-200 font-bold text-xs sm:text-sm text-gray-700 hover:border-pink-400">
+                  🧸 Children
+                </button>
+                <button type="button" data-age="Teenagers (13-17)" onclick="HostSetup.selectAge('Teenagers (13-17)', this)" class="age-btn py-2.5 px-3 rounded-xl bg-white border-2 border-pink-200 font-bold text-xs sm:text-sm text-gray-700 hover:border-pink-400">
+                  🎧 Teenagers
+                </button>
+                <button type="button" data-age="Adults (18+)" onclick="HostSetup.selectAge('Adults (18+)', this)" class="age-btn py-2.5 px-3 rounded-xl bg-white border-2 border-pink-200 font-bold text-xs sm:text-sm text-gray-700 hover:border-pink-400">
+                  💼 Adults
+                </button>
+                <button type="button" data-age="Custom" onclick="HostSetup.selectAge('Custom', this)" class="age-btn py-2.5 px-3 rounded-xl bg-white border-2 border-pink-200 font-bold text-xs sm:text-sm text-gray-700 hover:border-pink-400">
+                  ✏️ Custom Age
+                </button>
+              </div>
+              <div id="custom-age-wrapper" class="hidden mt-2.5">
+                <input id="ai-custom-age" type="text" placeholder="Enter exact age or grade (e.g., 10 years old, University freshmen)" class="w-full px-3.5 py-2 rounded-xl border-2 border-pink-300 bg-white font-bold text-sm focus:outline-none" />
+              </div>
+            </div>
+
+            <!-- Language/CEFR Level, Difficulty, Question Count -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Proficiency / CEFR Level</label>
+                <select id="ai-level" class="w-full px-3.5 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-400 focus:outline-none font-bold text-gray-800 bg-white">
+                  <option value="General / Standard">General / Standard</option>
+                  <option value="A1 (Beginner)">A1 — Beginner</option>
+                  <option value="A2 (Elementary)">A2 — Elementary</option>
+                  <option value="B1 (Intermediate)" selected>B1 — Intermediate</option>
+                  <option value="B2 (Upper Intermediate)">B2 — Upper Intermediate</option>
+                  <option value="C1 (Advanced)">C1 — Advanced</option>
+                  <option value="C2 (Proficiency)">C2 — Proficiency</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Difficulty</label>
+                <select id="ai-difficulty" class="w-full px-3.5 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-400 focus:outline-none font-bold text-gray-800 bg-white">
+                  <option value="Easy">Easy</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Hard">Hard</option>
+                  <option value="Mixed">Mixed</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Number of Questions</label>
+                <input id="ai-count" type="number" min="1" max="50" value="8" class="w-full px-3.5 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-400 focus:outline-none font-bold text-gray-800" />
+              </div>
+            </div>
+
+            <!-- Question Format & Time per Question -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Question Format Mix</label>
+                <select id="ai-format" class="w-full px-3.5 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-400 focus:outline-none font-bold text-gray-800 bg-white">
+                  <option value="Mixed Interactive (Multiple Choice, Fill in the Blank, Error Correction, True/False)">Smart Mixed Formats (Recommended)</option>
+                  <option value="Multiple Choice">Multiple Choice Only</option>
+                  <option value="True or False">True / False</option>
+                  <option value="Fill in the Blank">Fill in the Blank</option>
+                  <option value="Error Correction">Error Correction</option>
+                  <option value="Sentence Transformation">Sentence Transformation</option>
+                  <option value="Sentence Ordering">Sentence Ordering</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Time per Question</label>
+                <select id="ai-time" class="w-full px-3.5 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-400 focus:outline-none font-bold text-gray-800 bg-white">
+                  <option value="10">10 Seconds</option>
+                  <option value="15">15 Seconds</option>
+                  <option value="20" selected>20 Seconds</option>
+                  <option value="30">30 Seconds</option>
+                  <option value="45">45 Seconds</option>
+                  <option value="60">60 Seconds</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Additional Instructions -->
+            <div>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Additional Instructions / Learning Objective</label>
+              <textarea id="ai-instructions" rows="2" placeholder="e.g., Focus on real-life contexts, include negative and interrogative forms, avoid basic definitions..." class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-200 focus:border-pink-400 focus:outline-none font-semibold text-sm text-gray-800"></textarea>
+            </div>
+
+            <!-- Generate CTA -->
+            <div class="pt-2 flex flex-col sm:flex-row gap-3">
+              <button id="generate-quiz-btn" onclick="HostSetup.generateQuiz()" class="flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-pink-500 via-rose-500 to-orange-400 text-white font-display font-bold text-lg shadow-btn-pink btn-push flex items-center justify-center gap-2">
+                <span>⚡</span>
+                <span>GENERATE QUIZ WITH AI</span>
+              </button>
+              <button onclick="HostSetup.createBlankQuiz()" class="py-4 px-5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-sm btn-push">
+                + Build Manually
+              </button>
+            </div>
+
+            <!-- Fast Loading Indicator -->
+            <div id="ai-loading-banner" class="hidden p-4 rounded-2xl bg-purple-50 border border-purple-200 flex items-center gap-3">
+              <div class="w-6 h-6 border-3 border-pink-500 border-t-transparent rounded-full animate-spin"></div>
+              <div>
+                <p class="font-display font-bold text-purple-900 text-sm" id="ai-loading-title">Bloomie AI is crafting your quiz...</p>
+                <p class="text-xs text-purple-600 font-semibold">Validating topic accuracy, age alignment & answer explanations</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Sidebar: Instant Grammar & Curriculum Quick-Launch Presets -->
+        <div class="bg-white rounded-3xl border-2 border-purple-100 shadow-kawaii p-6">
+          <h3 class="font-display text-lg font-bold text-gray-900 mb-1">⚡ Quick Topic Presets</h3>
+          <p class="text-xs text-gray-500 font-semibold mb-4">Click any topic to auto-fill & generate fast</p>
+
+          <div class="space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
+            <button onclick="HostSetup.applyPreset('Passive Voice', 'Present & Past Simple Passive', 'B1 (Intermediate)')" class="w-full text-left p-3 rounded-2xl bg-pink-50/70 hover:bg-pink-100 border border-pink-200 transition">
+              <div class="font-bold text-sm text-gray-900">Passive Voice (B1)</div>
+              <div class="text-xs text-gray-500">Active to passive transformations & agents</div>
+            </button>
+
+            <button onclick="HostSetup.applyPreset('Negative Inversion', 'Seldom, Rarely, Never, Hardly', 'C1 (Advanced)')" class="w-full text-left p-3 rounded-2xl bg-purple-50/70 hover:bg-purple-100 border border-purple-200 transition">
+              <div class="font-bold text-sm text-gray-900">Negative Inversion (C1)</div>
+              <div class="text-xs text-gray-500">Auxiliary inversion after negative adverbials</div>
+            </button>
+
+            <button onclick="HostSetup.applyPreset('Future Perfect vs. Future Perfect Continuous', 'Duration vs. Completion by a future time', 'B2 (Upper Intermediate)')" class="w-full text-left p-3 rounded-2xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200 transition">
+              <div class="font-bold text-sm text-gray-900">Future Perfect vs Continuous (B2)</div>
+              <div class="text-xs text-gray-500">By the time, for + duration, will have done</div>
+            </button>
+
+            <button onclick="HostSetup.applyPreset('Verb to Be', 'Affirmative, Negative & Questions (am/is/are)', 'A1 (Beginner)')" class="w-full text-left p-3 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200 transition">
+              <div class="font-bold text-sm text-gray-900">Verb to Be (A1)</div>
+              <div class="text-xs text-gray-500">Essential beginner structures & contractions</div>
+            </button>
+
+            <button onclick="HostSetup.applyPreset('Conditionals (Zero, First, Second, Third)', 'Real vs Unreal Hypotheticals', 'B2 (Upper Intermediate)')" class="w-full text-left p-3 rounded-2xl bg-sky-50/70 hover:bg-sky-100 border border-sky-200 transition">
+              <div class="font-bold text-sm text-gray-900">Conditionals Mastery (B2)</div>
+              <div class="text-xs text-gray-500">If-clauses, result clauses & mixed forms</div>
+            </button>
+
+            <button onclick="HostSetup.applyPreset('Science: Solar System & Space', 'Planets, Orbits & Gravity', 'General / Standard')" class="w-full text-left p-3 rounded-2xl bg-orange-50/70 hover:bg-orange-100 border border-orange-200 transition">
+              <div class="font-bold text-sm text-gray-900">🪐 Science: Solar System</div>
+              <div class="text-xs text-gray-500">Universal subject generation demo</div>
+            </button>
+
+            <button onclick="HostSetup.applyPreset('Mathematics: Fractions & Percentages', 'Word problems & equivalences', 'General / Standard')" class="w-full text-left p-3 rounded-2xl bg-rose-50/70 hover:bg-rose-100 border border-rose-200 transition">
+              <div class="font-bold text-sm text-gray-900">➗ Math: Fractions & %</div>
+              <div class="text-xs text-gray-500">Applied math comprehension problems</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. QUIZ EDITOR (REVIEW, EDIT & LAUNCH) ==================== -->
+    <section id="view-quiz-editor" class="hidden animate-pop">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-3xl border-2 border-pink-100 shadow-kawaii p-5 mb-6">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-700 font-extrabold text-xs" id="editor-badge-topic">Topic</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 font-extrabold text-xs" id="editor-badge-age">Age</span>
+          </div>
+          <h2 id="editor-quiz-title" class="font-display text-2xl font-bold text-gray-900 mt-1">Quiz Editor</h2>
+          <p class="text-xs text-gray-500 font-bold"><span id="editor-question-count">0</span> Questions Ready • Review, edit, or launch live room</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="QuizEditor.saveCurrentQuiz()" class="px-4 py-2.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-800 font-extrabold text-xs sm:text-sm btn-push">
+            💾 Save Quiz
+          </button>
+          <button onclick="QuizEditor.addManualQuestion()" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-xs sm:text-sm btn-push">
+            + Add Question
+          </button>
+          <button onclick="QuizEditor.startSoloFromEditor()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-sm shadow-btn-mint btn-push">
+            🚀 Solo Play
+          </button>
+          <button onclick="MultiplayerHost.createRoom()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-display font-bold text-sm sm:text-base shadow-btn-pink btn-push">
+            📡 HOST LIVE ROOM
+          </button>
+        </div>
+      </div>
+
+      <!-- Host Room Capacity Selector -->
+      <div class="bg-white rounded-2xl border border-pink-100 p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="text-xl">👥</span>
+          <div>
+            <div class="font-bold text-sm text-gray-800">Multiplayer Room Capacity (1 to 30 Devices)</div>
+            <div class="text-xs text-gray-500">Supports phones, tablets & laptops simultaneously via PIN or QR</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="text-xs font-extrabold uppercase text-gray-600">Max Players:</label>
+          <input id="host-max-players" type="number" min="1" max="30" value="30" class="w-20 px-3 py-1.5 rounded-xl border-2 border-pink-200 font-extrabold text-center text-gray-800" />
+          <label class="text-xs font-extrabold uppercase text-gray-600 ml-2">Scoring:</label>
+          <select id="host-scoring-mode" class="px-3 py-1.5 rounded-xl border-2 border-pink-200 font-bold text-xs text-gray-800 bg-white">
+            <option value="speed">Speed + Accuracy (Kahoot Style)</option>
+            <option value="standard">Standard Fixed Points</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Questions List -->
+      <div id="editor-questions-list" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== 4. HOST LIVE WAITING ROOM (CROSS-DEVICE) ==================== -->
+    <section id="view-host-lobby" class="hidden animate-pop">
+      <div class="rounded-3xl bg-white border-2 border-pink-200 shadow-kawaii overflow-hidden">
+        <!-- Top Room Banner -->
+        <div class="bg-gradient-to-r from-pink-500 via-rose-500 to-amber-400 p-6 sm:p-8 text-white">
+          <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="text-center md:text-left">
+              <span class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-extrabold uppercase tracking-wider mb-2">
+                Live Cross-Device Lobby
+              </span>
+              <h2 id="lobby-quiz-title" class="font-display text-2xl sm:text-4xl font-bold mb-1">Quiz Title</h2>
+              <p class="text-sm font-semibold opacity-95">Students can join from any phone, tablet, or computer!</p>
+            </div>
+
+            <!-- PIN + QR Card -->
+            <div class="flex flex-col sm:flex-row items-center gap-4 bg-white text-gray-900 p-4 rounded-3xl shadow-lg">
+              <div class="text-center px-3">
+                <div class="text-[11px] font-extrabold uppercase tracking-widest text-pink-500">GAME PIN</div>
+                <div id="lobby-room-pin" class="font-display text-4xl sm:text-5xl font-extrabold tracking-widest text-gray-900 my-1">------</div>
+                <button onclick="MultiplayerHost.copyPin()" class="text-xs font-extrabold px-3 py-1 rounded-full bg-pink-100 hover:bg-pink-200 text-pink-700 btn-push">
+                  📋 Copy PIN & Link
+                </button>
+              </div>
+              <div id="lobby-qrcode" class="p-2 bg-white rounded-2xl border-2 border-pink-100"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Players Connected Bar & Start Controls -->
+        <div class="p-6 sm:p-8">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-6 border-b border-gray-100">
+            <div class="flex items-center gap-3">
+              <div class="px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-800 font-display font-bold text-lg">
+                <span id="lobby-player-counter">0 / 30</span> PLAYERS CONNECTED
+              </div>
+              <span class="text-xs font-bold text-gray-400 hidden sm:inline">Waiting for students to join...</span>
+            </div>
+
+            <div class="flex items-center gap-3 w-full sm:w-auto">
+              <button onclick="MultiplayerHost.closeRoom()" class="px-4 py-3 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm btn-push">
+                Cancel Room
+              </button>
+              <button id="lobby-start-btn" onclick="MultiplayerHost.startGame()" class="flex-1 sm:flex-initial px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-display font-bold text-lg shadow-btn-mint btn-push">
+                ▶ START GAME
+              </button>
+            </div>
+          </div>
+
+          <!-- Real-Time Joined Students Grid (Zero Fake Players) -->
+          <div id="lobby-players-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-4 mt-6 min-h-[160px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. STUDENT JOIN A GAME SCREEN ==================== -->
+    <section id="view-join" class="hidden animate-pop max-w-lg mx-auto">
+      <button onclick="UI.navigate('home')" class="mb-4 px-4 py-2 rounded-xl bg-white border border-gray-200 font-bold text-sm text-gray-700 hover:bg-gray-50 btn-push">
+        ← Back Home
+      </button>
+
+      <div class="bg-white rounded-3xl border-2 border-amber-200 shadow-kawaii p-6 sm:p-8 text-center">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-amber-100 flex items-center justify-center text-3xl">📱</div>
+        <h2 class="font-display text-3xl font-bold text-gray-900 mb-1">Join Live Game</h2>
+        <p class="text-sm text-gray-500 font-semibold mb-6">Enter the 6-character Game PIN shown on your teacher's screen</p>
+
+        <!-- Error Alert Box -->
+        <div id="join-error-box" class="hidden mb-4 p-3.5 rounded-2xl bg-rose-50 border-2 border-rose-200 text-rose-700 font-bold text-sm"></div>
+
+        <!-- Step 1 & 2 Form -->
+        <div id="join-form-container" class="space-y-4 text-left">
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Game PIN</label>
+            <input id="join-pin-input" type="text" maxlength="6" placeholder="e.g. A7K9P2" class="w-full px-4 py-3.5 rounded-2xl border-2 border-amber-300 focus:border-pink-500 focus:outline-none font-display text-2xl font-bold text-center uppercase tracking-widest text-gray-900" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Your Nickname</label>
+            <input id="join-nickname-input" type="text" maxlength="18" placeholder="Enter your nickname..." class="w-full px-4 py-3 rounded-2xl border-2 border-gray-200 focus:border-pink-400 focus:outline-none font-bold text-gray-800" />
+          </div>
+
+          <!-- Equipped Pixel Avatar Selection Preview -->
+          <div class="p-3.5 rounded-2xl bg-pink-50 border border-pink-200 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div id="join-avatar-preview" class="w-12 h-12 rounded-xl bg-white border border-pink-200 flex items-center justify-center"></div>
+              <div>
+                <div class="text-xs font-extrabold text-pink-600 uppercase">Selected Avatar</div>
+                <div id="join-avatar-name" class="font-bold text-sm text-gray-800">Strawberry Cat</div>
+              </div>
+            </div>
+            <button type="button" onclick="ProfileModal.open()" class="px-3 py-2 rounded-xl bg-white border border-pink-200 text-pink-600 font-extrabold text-xs btn-push">
+              Change
+            </button>
+          </div>
+
+          <button id="join-submit-btn" onclick="MultiplayerStudent.joinRoom()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-gray-900 font-display font-bold text-xl shadow-btn-yellow btn-push">
+            ENTER ROOM 🚀
+          </button>
+        </div>
+
+        <!-- Waiting State After Joining -->
+        <div id="join-waiting-container" class="hidden py-6">
+          <div id="join-waiting-avatar" class="w-24 h-24 mx-auto mb-3 rounded-3xl bg-pink-50 border-2 border-pink-200 flex items-center justify-center animate-float"></div>
+          <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-xs mb-2">YOU'RE IN!</span>
+          <h3 id="join-waiting-nickname" class="font-display text-2xl font-bold text-gray-900 mb-1">Student</h3>
+          <p class="text-sm text-gray-500 font-semibold mb-4">See your avatar on the big screen? Waiting for host to start...</p>
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-100 text-gray-600 text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-pink-500 animate-ping"></span>
+            <span>Connected to Room <strong id="join-connected-pin">------</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. UNRESTRICTED SOLO PRACTICE SETUP ==================== -->
+    <section id="view-solo-setup" class="hidden animate-pop max-w-2xl mx-auto">
+      <button onclick="UI.navigate('home')" class="mb-4 px-4 py-2 rounded-xl bg-white border border-gray-200 font-bold text-sm text-gray-700 hover:bg-gray-50 btn-push">
+        ← Back Home
+      </button>
+
+      <div class="bg-white rounded-3xl border-2 border-emerald-200 shadow-kawaii p-6 sm:p-8">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl">🚀</div>
+          <div>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-gray-900">Unrestricted Solo Practice</h2>
+            <p class="text-xs sm:text-sm text-gray-500 font-semibold">Choose any topic and any number of questions (1 to 50+) — no limits!</p>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Topic or Subject <span class="text-pink-500">*</span></label>
+            <input id="solo-topic" type="text" placeholder="e.g., Present Perfect vs Past Simple, Vocabulary: Travel, Biology..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-emerald-400 focus:outline-none font-bold text-gray-800" />
+          </div>
+
+          <!-- Mandatory Age Group Selector -->
+          <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-emerald-800 mb-2">Learner Age Group <span class="text-rose-500">*</span></label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="SoloPractice.selectAge('Children (6-12)', this)" class="solo-age-btn py-2 px-3 rounded-xl bg-white border-2 border-emerald-200 font-bold text-xs sm:text-sm text-gray-700">🧸 Children</button>
+              <button type="button" onclick="SoloPractice.selectAge('Teenagers (13-17)', this)" class="solo-age-btn py-2 px-3 rounded-xl bg-white border-2 border-emerald-200 font-bold text-xs sm:text-sm text-gray-700">🎧 Teenagers</button>
+              <button type="button" onclick="SoloPractice.selectAge('Adults (18+)', this)" class="solo-age-btn py-2 px-3 rounded-xl bg-white border-2 border-emerald-200 font-bold text-xs sm:text-sm text-gray-700">💼 Adults</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Level</label>
+              <select id="solo-level" class="w-full px-3.5 py-3 rounded-xl border-2 border-gray-200 font-bold text-gray-800 bg-white">
+                <option value="General / Standard">General / Standard</option>
+                <option value="A1 (Beginner)">A1 — Beginner</option>
+                <option value="A2 (Elementary)">A2 — Elementary</option>
+                <option value="B1 (Intermediate)" selected>B1 — Intermediate</option>
+                <option value="B2 (Upper Intermediate)">B2 — Upper Intermediate</option>
+                <option value="C1 (Advanced)">C1 — Advanced</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Difficulty</label>
+              <select id="solo-difficulty" class="w-full px-3.5 py-3 rounded-xl border-2 border-gray-200 font-bold text-gray-800 bg-white">
+                <option value="Easy">Easy</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Hard">Hard</option>
+                <option value="Mixed">Mixed</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Unrestricted Number of Questions (Presets + Custom Input up to 50+) -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-extrabold uppercase tracking-wider text-gray-600">Number of Questions (Unrestricted)</label>
+              <span class="text-xs font-bold text-emerald-600">Earn +2 ⭐ per correct answer!</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <button type="button" onclick="document.getElementById('solo-count').value=5" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-emerald-100 font-bold text-xs">5</button>
+              <button type="button" onclick="document.getElementById('solo-count').value=12" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-emerald-100 font-bold text-xs">12</button>
+              <button type="button" onclick="document.getElementById('solo-count').value=20" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-emerald-100 font-bold text-xs">20</button>
+              <button type="button" onclick="document.getElementById('solo-count').value=30" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-emerald-100 font-bold text-xs">30</button>
+              <button type="button" onclick="document.getElementById('solo-count').value=50" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-emerald-100 font-bold text-xs">50</button>
+              <input id="solo-count" type="number" min="1" max="100" value="15" class="w-24 px-3 py-1.5 rounded-xl border-2 border-emerald-300 font-extrabold text-center text-gray-900" />
+            </div>
+          </div>
+
+          <button id="solo-start-btn" onclick="SoloPractice.start()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-display font-bold text-lg shadow-btn-mint btn-push">
+            START SOLO PRACTICE ⭐
+          </button>
+
+          <div id="solo-loading" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
+            <div class="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+            <span class="font-bold text-sm text-emerald-900">Generating custom practice questions...</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. LIVE GAMEPLAY ARENA (HOST, STUDENT & SOLO) ==================== -->
+    <section id="view-gameplay" class="hidden animate-pop">
+      <!-- Top HUD Bar -->
+      <div class="bg-white rounded-2xl border border-pink-100 shadow-sm p-3.5 sm:p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span id="game-mode-badge" class="px-3 py-1 rounded-full bg-pink-100 text-pink-700 font-extrabold text-xs uppercase">LIVE GAME</span>
+          <span class="font-display font-bold text-gray-800 text-base sm:text-lg">
+            Question <span id="game-q-current">1</span> / <span id="game-q-total">10</span>
+          </span>
+          <span id="game-format-tag" class="hidden sm:inline-block px-2.5 py-0.5 rounded-lg bg-purple-50 text-purple-700 font-bold text-xs">Multiple Choice</span>
+        </div>
+
+        <!-- Synchronized Timer & Score -->
+        <div class="flex items-center gap-3">
+          <div id="game-timer-pill" class="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-100 text-amber-900 font-display font-bold text-lg">
+            <span>⏱️</span>
+            <span id="game-timer-value">20</span>s
+          </div>
+
+          <div id="game-score-pill" class="px-4 py-1.5 rounded-full bg-purple-100 text-purple-900 font-display font-bold text-base">
+            Score: <span id="game-player-score">0</span>
+          </div>
+
+          <!-- Host Controls (Only visible to Host) -->
+          <div id="host-gameplay-controls" class="hidden flex items-center gap-2">
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-extrabold text-xs">
+              Answers: <span id="host-answers-count">0/0</span>
+            </span>
+            <button onclick="MultiplayerHost.forceNextStep()" class="px-4 py-2 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-xs sm:text-sm btn-push">
+              Next →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Question Card -->
+      <div class="bg-white rounded-3xl border-2 border-pink-100 shadow-kawaii p-6 sm:p-10 mb-6 text-center">
+        <h2 id="game-question-text" class="font-display text-xl sm:text-3xl font-bold text-gray-900 leading-snug max-w-4xl mx-auto">
+          Question text loads here...
+        </h2>
+      </div>
+
+      <!-- Answer Input Area (Dynamically renders MC buttons, True/False, or Text Input) -->
+      <div id="game-answers-container" class="max-w-4xl mx-auto"></div>
+
+      <!-- Post-Answer Feedback Banner -->
+      <div id="game-feedback-banner" class="hidden max-w-4xl mx-auto mt-6 p-5 rounded-3xl border-2 animate-pop">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <h3 id="feedback-status-title" class="font-display text-2xl font-bold mb-1">Correct! +950 pts</h3>
+            <p id="feedback-explanation-text" class="text-sm font-semibold opacity-90">💡 Explanation goes here.</p>
+          </div>
+          <button id="solo-next-btn" onclick="SoloPractice.nextQuestion()" class="hidden px-6 py-3 rounded-2xl bg-gray-900 text-white font-display font-bold text-base btn-push shrink-0">
+            Next Question →
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Interim Leaderboard (Between Questions in Multiplayer) -->
+      <div id="game-interim-leaderboard" class="hidden max-w-3xl mx-auto mt-6 bg-white rounded-3xl border-2 border-purple-200 shadow-kawaii p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-display text-2xl font-bold text-gray-900">📊 Live Standings</h3>
+          <button id="host-next-question-btn" onclick="MultiplayerHost.advanceToNextQuestion()" class="hidden px-5 py-2.5 rounded-xl bg-pink-500 text-white font-display font-bold text-sm btn-push">
+            Next Question →
+          </button>
+        </div>
+        <div id="interim-leaderboard-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 8. FINAL RESULTS, PODIUM & STAR REWARDS ==================== -->
+    <section id="view-results" class="hidden animate-pop max-w-4xl mx-auto">
+      <div class="bg-white rounded-3xl border-2 border-amber-200 shadow-kawaii p-6 sm:p-10 text-center">
+        <span class="inline-block px-4 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs uppercase tracking-wider mb-2">
+          🎉 Quiz Completed!
+        </span>
+        <h2 class="font-display text-3xl sm:text-5xl font-bold text-gray-900 mb-6">Final Results & Podium</h2>
+
+        <!-- Podium (Top 3) -->
+        <div id="results-podium" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end max-w-2xl mx-auto mb-8"></div>
+
+        <!-- Star Rewards Earned Card -->
+        <div id="results-stars-card" class="max-w-md mx-auto mb-8 p-5 rounded-3xl bg-gradient-to-r from-amber-50 via-yellow-50 to-pink-50 border-2 border-amber-300">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-amber-700 mb-1">Star Rewards Earned</div>
+          <div class="font-display text-4xl font-extrabold text-amber-500 mb-2">+<span id="results-stars-earned">0</span> ⭐</div>
+          <p id="results-stars-breakdown" class="text-xs font-bold text-gray-600">+5 Completion • +2 per Correct Answer</p>
+        </div>
+
+        <!-- Full Standings / Answer Review -->
+        <div id="results-review-list" class="text-left space-y-3 mb-8 max-h-[380px] overflow-y-auto pr-1"></div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button onclick="ShopModal.open()" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-gray-900 font-display font-bold text-base shadow-btn-yellow btn-push">
+            Spend Stars in STAR SHOP ⭐
+          </button>
+          <button onclick="UI.navigate('home')" class="px-6 py-3.5 rounded-2xl bg-pink-500 text-white font-display font-bold text-base shadow-btn-pink btn-push">
+            Back to Home 🏠
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 9. MY QUIZZES LIBRARY ==================== -->
+    <section id="view-my-quizzes" class="hidden animate-pop">
+      <div class="flex items-center justify-between mb-6">
+        <button onclick="UI.navigate('home')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 font-bold text-sm text-gray-700 btn-push">
+          ← Back Home
+        </button>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-gray-900">Saved Quizzes Library</h2>
+        <button onclick="UI.navigate('host-setup')" class="px-4 py-2 rounded-xl bg-pink-500 text-white font-bold text-sm btn-push">
+          + New Quiz
+        </button>
+      </div>
+      <div id="saved-quizzes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ==================== 10. PROGRESS & ACHIEVEMENTS ==================== -->
+    <section id="view-progress" class="hidden animate-pop max-w-4xl mx-auto">
+      <div class="flex items-center justify-between mb-6">
+        <button onclick="UI.navigate('home')" class="px-4 py-2 rounded-xl bg-white border border-gray-200 font-bold text-sm text-gray-700 btn-push">
+          ← Back Home
+        </button>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-gray-900">Your Learning Progress</h2>
+        <button onclick="ShopModal.open()" class="px-4 py-2 rounded-xl bg-amber-300 text-gray-900 font-extrabold text-sm btn-push">
+          STAR SHOP ⭐
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white p-5 rounded-3xl border border-amber-200 text-center shadow-sm">
+          <div class="text-2xl mb-1">⭐</div>
+          <div id="prog-total-stars" class="font-display text-3xl font-bold text-amber-500">0</div>
+          <div class="text-xs font-extrabold text-gray-500 uppercase">Total Stars</div>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-pink-200 text-center shadow-sm">
+          <div class="text-2xl mb-1">🎯</div>
+          <div id="prog-quizzes-count" class="font-display text-3xl font-bold text-pink-500">0</div>
+          <div class="text-xs font-extrabold text-gray-500 uppercase">Quizzes Played</div>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-purple-200 text-center shadow-sm">
+          <div class="text-2xl mb-1">🎨</div>
+          <div id="prog-avatars-count" class="font-display text-3xl font-bold text-purple-500">1/13</div>
+          <div class="text-xs font-extrabold text-gray-500 uppercase">Avatars Unlocked</div>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-emerald-200 text-center shadow-sm">
+          <div class="text-2xl mb-1">🏅</div>
+          <div id="prog-best-score" class="font-display text-3xl font-bold text-emerald-500">0</div>
+          <div class="text-xs font-extrabold text-gray-500 uppercase">Best Score</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-pink-100 p-6 shadow-sm">
+        <h3 class="font-display text-xl font-bold text-gray-800 mb-4">Recent Quiz History</h3>
+        <div id="prog-history-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: AVATAR SELECTOR & NICKNAME ==================== -->
+  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-pink-200 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-pop">
+      <div class="p-5 bg-gradient-to-r from-pink-50 to-purple-50 border-b border-pink-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-2xl font-bold text-gray-900">Customize Profile & Avatar</h3>
+          <p class="text-xs text-gray-500 font-bold">Choose your nickname and equip any unlocked Pixel Art Avatar</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="ProfileModal.close(); ShopModal.open();" class="px-3.5 py-2 rounded-xl bg-amber-300 hover:bg-amber-400 text-gray-900 font-extrabold text-xs btn-push">
+            STAR SHOP ⭐
+          </button>
+          <button onclick="ProfileModal.close()" class="w-9 h-9 rounded-xl bg-white border border-gray-200 font-bold text-gray-600 hover:bg-gray-100">✕</button>
+        </div>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-gray-600 mb-1">Your Custom Nickname</label>
+          <div class="flex gap-2">
+            <input id="profile-nickname-input" type="text" maxlength="18" placeholder="Type any nickname..." class="flex-1 px-4 py-2.5 rounded-xl border-2 border-pink-200 focus:border-pink-500 focus:outline-none font-bold text-gray-800" />
+            <button onclick="ProfileModal.saveNickname()" class="px-5 py-2.5 rounded-xl bg-pink-500 text-white font-bold text-sm btn-push">Save</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-gray-600">Your Pixel Art Collection</span>
+            <span class="text-xs font-bold text-pink-500">Unlock more in STAR SHOP ⭐</span>
+          </div>
+          <div id="profile-avatars-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: STAR SHOP ⭐ (KAWAII PIXEL ART AVATARS) ==================== -->
+  <div id="shop-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-amber-300 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-pop">
+      <div class="p-5 sm:p-6 bg-gradient-to-r from-amber-100 via-yellow-50 to-pink-100 border-b border-amber-200 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-amber-400 text-white flex items-center justify-center text-2xl shadow-sm">⭐</div>
+          <div>
+            <h3 class="font-display text-2xl sm:text-3xl font-bold text-gray-900">BLOOMIE STAR SHOP</h3>
+            <p class="text-xs text-gray-600 font-bold">Unlock collectible Japanese kawaii pixel art avatars!</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="px-4 py-2 rounded-2xl bg-white border-2 border-amber-300 font-display font-bold text-lg text-amber-600 shadow-xs">
+            ⭐ <span id="shop-star-balance">0</span>
+          </div>
+          <button onclick="ShopModal.close()" class="w-10 h-10 rounded-xl bg-white border border-gray-200 font-bold text-gray-700 hover:bg-gray-100">✕</button>
+        </div>
+      </div>
+
+      <div id="shop-items-grid" class="p-5 sm:p-6 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: EXISTING QUIZ IMPROVER ==================== -->
+  <div id="improver-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-amber-200 shadow-2xl max-w-2xl w-full p-6 animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display text-2xl font-bold text-gray-900">🪄 Automatic Quiz Improver</h3>
+        <button onclick="AIQuizImproverModal.close()" class="w-9 h-9 rounded-xl bg-gray-100 font-bold">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-gray-600 font-semibold mb-3">
+        Paste weak, generic, or repetitive questions (e.g., on CLOTHES, TRAVEL, FOOD, or grammar). Bloomie AI will audit, upgrade every question with contextual richness, verify answers, and attach 💡 Explanations!
+      </p>
+      <input id="improver-topic-input" type="text" placeholder="Main Topic (e.g., CLOTHES, TRAVEL, FOOD, Passive Voice)" class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-200 font-bold text-sm mb-3" />
+      <textarea id="improver-raw-text" rows="5" placeholder="Paste existing questions here (one per line)..." class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 font-semibold text-sm mb-4"></textarea>
+      <button id="improver-run-btn" onclick="AIQuizImproverModal.run()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-gray-900 font-display font-bold text-base shadow-btn-yellow btn-push">
+        Upgrade & Fix Quiz Questions ✨
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING BLOOMIE BUNNY AI ASSISTANT ==================== -->
+  <div id="bunny-widget" class="fixed bottom-4 right-4 z-40">
+    <div id="bunny-chat-panel" class="hidden mb-3 w-80 sm:w-96 bg-white rounded-3xl border-2 border-pink-200 shadow-2xl overflow-hidden animate-pop">
+      <div class="p-4 bg-gradient-to-r from-pink-400 to-purple-400 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🐰</span>
+          <div>
+            <div class="font-display font-bold text-base leading-none">Bloomie Bunny Guide</div>
+            <span class="text-[11px] opacity-90">Ask grammar, vocab, or app help!</span>
+          </div>
+        </div>
+        <button onclick="BunnyAssistant.toggle()" class="w-7 h-7 rounded-lg bg-white/20 font-bold text-xs">✕</button>
+      </div>
+      <div id="bunny-messages" class="p-4 h-60 overflow-y-auto space-y-2.5 bg-pink-50/30 text-sm">
+        <div class="p-3 rounded-2xl bg-white border border-pink-100 text-gray-700 font-semibold">
+          Hi! I'm your BLOOMIE guide! Ask me about any English rule, subject concept, or how to host/join a live game! 🌸
+        </div>
+      </div>
+      <div class="p-3 bg-white border-t border-pink-100 flex gap-2">
+        <input id="bunny-input" type="text" onkeydown="if(event.key==='Enter') BunnyAssistant.send()" placeholder="Ask a question..." class="flex-1 px-3 py-2 rounded-xl border border-gray-200 text-sm font-semibold focus:outline-none focus:border-pink-400" />
+        <button onclick="BunnyAssistant.send()" class="px-3.5 py-2 rounded-xl bg-pink-500 text-white font-bold text-sm btn-push">Send</button>
+      </div>
+    </div>
+
+    <button onclick="BunnyAssistant.toggle()" title="Bloomie Bunny Assistant" class="ml-auto w-14 h-14 rounded-full bg-gradient-to-br from-pink-400 to-rose-500 text-white shadow-lg flex items-center justify-center text-2xl border-2 border-white btn-push">
+      🐰
+    </button>
+  </div>
+
+  <!-- ==================== FIREBASE CLOUD & APPLICATION ENGINE ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+      onSnapshot, collection, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* ==========================================================================
+       1. WEB AUDIO API SOUND EFFECTS ENGINE (ZERO EXTERNAL MP3 LAG)
+       ========================================================================== */
+    const SoundFX = {
+      ctx: null,
+      muted: localStorage.getItem('bloomie_muted') === 'true',
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+
+      toggleMute() {
+        this.muted = !this.muted;
+        localStorage.setItem('bloomie_muted', String(this.muted));
+        this.updateIcon();
+        if (!this.muted) this.pop();
+      },
+
+      updateIcon() {
+        const iconEl = document.getElementById('sound-icon');
+        if (iconEl) iconEl.textContent = this.muted ? '🔇' : '🔊';
+      },
+
+      playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.14, delay = 0) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      },
+
+      pop() {
+        this.playTone(540, 'sine', 0.08, 0.11, 0);
+        this.playTone(760, 'sine', 0.07, 0.08, 0.03);
+      },
+
+      correct() {
+        this.playTone(523.25, 'triangle', 0.14, 0.15, 0);     // C5
+        this.playTone(659.25, 'triangle', 0.14, 0.15, 0.09);  // E5
+        this.playTone(783.99, 'triangle', 0.24, 0.18, 0.18);  // G5
+      },
+
+      wrong() {
+        this.playTone(260, 'sawtooth', 0.16, 0.09, 0);
+        this.playTone(210, 'sawtooth', 0.22, 0.09, 0.11);
+      },
+
+      fanfare() {
+        this.playTone(523.25, 'triangle', 0.14, 0.16, 0);
+        this.playTone(659.25, 'triangle', 0.14, 0.16, 0.1);
+        this.playTone(783.99, 'triangle', 0.14, 0.16, 0.2);
+        this.playTone(1046.5, 'triangle', 0.36, 0.2, 0.3);
+      }
+    };
+    window.SoundFX = SoundFX;
+
+    // Global bubbly pop listener on all interactive buttons
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (btn && btn.id !== 'sound-toggle-btn') {
+        SoundFX.pop();
+      }
+    });
+
+    /* ==========================================================================
+       2. KAWAII PIXEL ART AVATAR CATALOG (STARTERS + STAR SHOP COLLECTIBLES)
+       ========================================================================== */
+    const AVATAR_CATALOG = [
+      // Starter Avatars (Free & Unlocked)
+      { id: 'strawberry_cat', name: 'Strawberry Cat', rarity: 'STARTER', price: 0, bg: '#FFE4EE', primary: '#FFFFFF', accent: '#FF5C8A', ear: '#6BCB77', eye: '#2D2A32', cheek: '#FF8FB5' },
+      { id: 'matcha_frog', name: 'Matcha Frog', rarity: 'STARTER', price: 0, bg: '#E6F9E8', primary: '#7ED989', accent: '#489E53', ear: '#7ED989', eye: '#2D2A32', cheek: '#FF8FB5' },
+      { id: 'lilac_bunny', name: 'Lilac Bunny', rarity: 'STARTER', price: 0, bg: '#F3EEFF', primary: '#FFFFFF', accent: '#A685E2', ear: '#D4C2FC', eye: '#2D2A32', cheek: '#FF9ECD' },
+
+      // Common (20 ⭐)
+      { id: 'sakura_girl', name: 'Sakura Girl', rarity: 'COMMON', price: 20, bg: '#FFE8F0', primary: '#FFE0BD', accent: '#FF7AA2', ear: '#FFB7C5', eye: '#3B2F2F', cheek: '#FF6B9D' },
+      { id: 'mochi_cat', name: 'Mochi Cat', rarity: 'COMMON', price: 20, bg: '#FFF6E0', primary: '#FFFDF7', accent: '#F4A261', ear: '#E76F51', eye: '#2D2A32', cheek: '#FFB4A2' },
+      { id: 'little_fox', name: 'Little Fox', rarity: 'COMMON', price: 20, bg: '#FFEDE0', primary: '#FF8C42', accent: '#FFF3E6', ear: '#D95D1E', eye: '#2D2A32', cheek: '#FF6B6B' },
+
+      // Rare (40 ⭐)
+      { id: 'bunny_explorer', name: 'Bunny Explorer', rarity: 'RARE', price: 40, bg: '#E3F6FF', primary: '#FFFFFF', accent: '#38A3A5', ear: '#80ED99', eye: '#22577A', cheek: '#FF8FA3' },
+      { id: 'panda_student', name: 'Panda Student', rarity: 'RARE', price: 40, bg: '#F0F4F8', primary: '#FFFFFF', accent: '#2B2D42', ear: '#2B2D42', eye: '#1A1A2E', cheek: '#FF758F' },
+      { id: 'strawberry_girl', name: 'Strawberry Girl', rarity: 'RARE', price: 40, bg: '#FFE3EC', primary: '#FFE5D9', accent: '#E63946', ear: '#52B788', eye: '#2D2A32', cheek: '#FF4D6D' },
+
+      // Epic (70 ⭐)
+      { id: 'cloud_fairy', name: 'Cloud Fairy', rarity: 'EPIC', price: 70, bg: '#EBF4FF', primary: '#F8FAFC', accent: '#60A5FA', ear: '#C084FC', eye: '#1E3A8A', cheek: '#F472B6' },
+      { id: 'moon_rabbit', name: 'Moon Rabbit', rarity: 'EPIC', price: 70, bg: '#EEF2FF', primary: '#FEF9C3', accent: '#818CF8', ear: '#FDE047', eye: '#312E81', cheek: '#F9A8D4' },
+
+      // Legendary (100 ⭐)
+      { id: 'cherry_blossom_spirit', name: 'Cherry Blossom Spirit', rarity: 'LEGENDARY', price: 100, bg: '#FCE7F3', primary: '#FFF1F2', accent: '#EC4899', ear: '#F43F5E', eye: '#831843', cheek: '#FB7185' },
+      { id: 'little_wizard', name: 'Little Wizard', rarity: 'LEGENDARY', price: 100, bg: '#F3E8FF', primary: '#FDE68A', accent: '#7E22CE', ear: '#F59E0B', eye: '#3B0764', cheek: '#F472B6' }
+    ];
+
+    function renderPixelAvatarSVG(avatarId, sizeClass = 'w-12 h-12') {
+      const av = AVATAR_CATALOG.find(a => a.id === avatarId) || AVATAR_CATALOG[0];
+      return `
+        <svg class="${sizeClass} pixel-art" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+          <rect width="16" height="16" rx="3" fill="${av.bg}"/>
+          <!-- Ears / Crown / Hat pixels -->
+          <rect x="3" y="2" width="2" height="3" fill="${av.ear}"/>
+          <rect x="11" y="2" width="2" height="3" fill="${av.ear}"/>
+          <rect x="6" y="2" width="4" height="2" fill="${av.accent}"/>
+          <!-- Head base -->
+          <rect x="3" y="4" width="10" height="8" fill="${av.primary}"/>
+          <rect x="2" y="5" width="12" height="6" fill="${av.primary}"/>
+          <!-- Eyes -->
+          <rect x="4" y="7" width="2" height="2" fill="${av.eye}"/>
+          <rect x="10" y="7" width="2" height="2" fill="${av.eye}"/>
+          <!-- Eye sparkles -->
+          <rect x="4" y="7" width="1" height="1" fill="#FFFFFF"/>
+          <rect x="10" y="7" width="1" height="1" fill="#FFFFFF"/>
+          <!-- Kawaii Blush Cheeks -->
+          <rect x="3" y="9" width="2" height="1" fill="${av.cheek}"/>
+          <rect x="11" y="9" width="2" height="1" fill="${av.cheek}"/>
+          <!-- Cute Nose / Mouth -->
+          <rect x="7" y="9" width="2" height="1" fill="${av.accent}"/>
+          <rect x="6" y="10" width="4" height="1" fill="${av.eye}"/>
+          <!-- Collar / Outfit -->
+          <rect x="4" y="12" width="8" height="2" fill="${av.accent}"/>
+        </svg>
+      `;
+    }
+
+    /* ==========================================================================
+       3. PERSISTENT STUDENT PROFILE & STAR REWARDS STATE
+       ========================================================================== */
+    const ProfileStore = {
+      data: {
+        playerId: '',
+        nickname: 'Player',
+        totalStars: 25, // Starter welcome stars so user can test shop right away
+        unlockedAvatars: ['strawberry_cat', 'matcha_frog', 'lilac_bunny'],
+        equippedAvatar: 'strawberry_cat',
+        completedQuizzes: 0,
+        bestScores: {},
+        history: [],
+        claimedSessions: []
+      },
+
+      load() {
+        try {
+          const raw = localStorage.getItem('bloomie_student_profile_v2');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            this.data = { ...this.data, ...parsed };
+          }
+          if (!this.data.playerId) {
+            this.data.playerId = 'stu_' + crypto.randomUUID().slice(0, 12);
+          }
+          this.save();
+        } catch (e) {
+          this.data.playerId = 'stu_' + Math.random().toString(36).slice(2, 12);
+        }
+        this.syncUI();
+      },
+
+      save() {
+        try {
+          localStorage.setItem('bloomie_student_profile_v2', JSON.stringify(this.data));
+        } catch (e) {}
+        this.syncUI();
+      },
+
+      awardStars({ sessionId, correctCount, podiumRank = 0, quizTitle = 'Practice Quiz', score = 0 }) {
+        if (sessionId && this.data.claimedSessions.includes(sessionId)) {
+          return { earned: 0, breakdown: 'Stars already claimed for this session.' };
+        }
+        const completionBonus = 5;
+        const correctBonus = (correctCount || 0) * 2;
+        let podiumBonus = 0;
+        if (podiumRank === 1) podiumBonus = 10;
+        else if (podiumRank === 2) podiumBonus = 7;
+        else if (podiumRank === 3) podiumBonus = 5;
+
+        const earned = completionBonus + correctBonus + podiumBonus;
+        this.data.totalStars = Math.max(0, (this.data.totalStars || 0) + earned);
+        this.data.completedQuizzes = (this.data.completedQuizzes || 0) + 1;
+        if (sessionId) this.data.claimedSessions.push(sessionId);
+
+        const prevBest = this.data.bestScores[quizTitle] || 0;
+        if (score > prevBest) this.data.bestScores[quizTitle] = score;
+
+        this.data.history.unshift({
+          title: quizTitle,
+          score,
+          correctCount,
+          starsEarned: earned,
+          date: new Date().toLocaleDateString()
+        });
+        if (this.data.history.length > 25) this.data.history.pop();
+
+        this.save();
+        let breakdown = `+${completionBonus} Completion • +${correctBonus} Correct Answers`;
+        if (podiumBonus > 0) breakdown += ` • +${podiumBonus} Podium Bonus!`;
+        return { earned, breakdown };
+      },
+
+      syncUI() {
+        const av = AVATAR_CATALOG.find(a => a.id === this.data.equippedAvatar) || AVATAR_CATALOG[0];
+        const headerStars = document.getElementById('header-stars-count');
+        const headerNick = document.getElementById('header-nickname');
+        const headerAv = document.getElementById('header-avatar-preview');
+        const homeStage = document.getElementById('home-avatar-stage');
+        const homeName = document.getElementById('home-player-name');
+        const homeAvTitle = document.getElementById('home-avatar-title');
+        const homeRarity = document.getElementById('home-avatar-rarity');
+        const homeCompleted = document.getElementById('home-completed-count');
+        const joinAvPrev = document.getElementById('join-avatar-preview');
+        const joinAvName = document.getElementById('join-avatar-name');
+        const joinNickInput = document.getElementById('join-nickname-input');
+
+        if (headerStars) headerStars.textContent = this.data.totalStars;
+        if (headerNick) headerNick.textContent = this.data.nickname;
+        if (headerAv) headerAv.innerHTML = renderPixelAvatarSVG(av.id, 'w-8 h-8');
+        if (homeStage) homeStage.innerHTML = renderPixelAvatarSVG(av.id, 'w-24 h-24');
+        if (homeName) homeName.textContent = this.data.nickname;
+        if (homeAvTitle) homeAvTitle.textContent = av.name;
+        if (homeRarity) homeRarity.textContent = av.rarity;
+        if (homeCompleted) homeCompleted.textContent = this.data.completedQuizzes;
+        if (joinAvPrev) joinAvPrev.innerHTML = renderPixelAvatarSVG(av.id, 'w-11 h-11');
+        if (joinAvName) joinAvName.textContent = av.name;
+        if (joinNickInput && !joinNickInput.value && this.data.nickname !== 'Player') {
+          joinNickInput.value = this.data.nickname;
+        }
+      }
+    };
+
+    /* ==========================================================================
+       4. SHARED CLOUD BACKEND (FIREBASE FIRESTORE) FOR CROSS-DEVICE MULTIPLAYER
+       ========================================================================== */
+    const CloudDB = {
+      db: null,
+      auth: null,
+      user: null,
+      appId: 'bloomie-live-app',
+      ready: false,
+      mode: 'initializing',
+      initPromise: null,
+      channel: typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('bloomie_live_rooms') : null,
+      localListeners: [],
+
+      async init() {
+        if (this.ready) return true;
+        if (this.initPromise) return this.initPromise;
+
+        this.initPromise = (async () => {
+          try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+              const config = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+              this.appId = (typeof __app_id !== 'undefined' && __app_id) ? String(__app_id).replace(/[^a-zA-Z0-9_-]/g, '_') : 'bloomie-live-app';
+              const app = initializeApp(config);
+              this.auth = getAuth(app);
+              this.db = getFirestore(app);
+
+              if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                try {
+                  await signInWithCustomToken(this.auth, __initial_auth_token);
+                } catch (tokenErr) {
+                  await signInAnonymously(this.auth);
+                }
+              } else {
+                await signInAnonymously(this.auth);
+              }
+
+              this.user = this.auth.currentUser;
+              if (this.user) {
+                // Verify Firestore read/write permissions before locking in firestore mode
+                try {
+                  const pingRef = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'rooms', '_healthcheck');
+                  await getDoc(pingRef);
+                  this.ready = true;
+                  this.mode = 'firestore';
+                  this.setBadge(true, 'Cloud Live');
+                  return true;
+                } catch (permErr) {
+                  console.warn('Firestore permissions restricted, switching to Local Sync:', permErr);
+                }
+              }
+            }
+          } catch (err) {
+            console.warn('Firestore init error, activating local/cross-tab sync:', err);
+          }
+
+          // Fallback: Cross-tab / Local Relay mode so rooms still work without crashing
+          this.activateLocalFallback();
+          return true;
+        })();
+
+        const res = await this.initPromise;
+        this.initPromise = null;
+        return res;
+      },
+
+      activateLocalFallback() {
+        this.ready = true;
+        this.mode = 'local-relay';
+        this.setBadge(true, 'Local Sync');
+        if (this.channel && !this.channel.onmessage) {
+          this.channel.onmessage = () => {
+            this.localListeners.forEach(fn => { try { fn(); } catch (e) {} });
+          };
+        }
+        if (!this._storageBound) {
+          this._storageBound = true;
+          window.addEventListener('storage', (e) => {
+            if (e.key && e.key.startsWith('bloomie_room_')) {
+              this.localListeners.forEach(fn => { try { fn(); } catch (e) {} });
+            }
+          });
+        }
+      },
+
+      isPermissionError(err) {
+        return err && (err.code === 'permission-denied' || String(err.message || '').includes('Missing or insufficient permissions'));
+      },
+
+      setBadge(online, text) {
+        const badge = document.getElementById('cloud-status-badge');
+        const label = document.getElementById('cloud-status-text');
+        if (!badge || !label) return;
+        label.textContent = text;
+        badge.className = online
+          ? 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
+          : 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200';
+      },
+
+      notifyLocal() {
+        if (this.channel) {
+          try { this.channel.postMessage({ ts: Date.now() }); } catch (e) {}
+        }
+        this.localListeners.forEach(fn => { try { fn(); } catch (e) {} });
+      },
+
+      getLocalRoom(code) {
+        const raw = localStorage.getItem('bloomie_room_' + code.trim().toUpperCase());
+        return raw ? JSON.parse(raw) : null;
+      },
+
+      saveLocalRoom(code, obj) {
+        localStorage.setItem('bloomie_room_' + code.trim().toUpperCase(), JSON.stringify(obj));
+        this.notifyLocal();
+      },
+
+      // Mandatory Rule 1 Path: /artifacts/{appId}/public/data/{collectionName}
+      roomDoc(roomCode) {
+        const clean = roomCode.trim().toUpperCase();
+        return doc(this.db, 'artifacts', this.appId, 'public', 'data', 'rooms', clean);
+      },
+
+      playersCol(roomCode) {
+        const clean = roomCode.trim().toUpperCase();
+        return collection(this.db, 'artifacts', this.appId, 'public', 'data', `room_players_${clean}`);
+      },
+
+      playerDoc(roomCode, playerId) {
+        const clean = roomCode.trim().toUpperCase();
+        return doc(this.db, 'artifacts', this.appId, 'public', 'data', `room_players_${clean}`, playerId);
+      },
+
+      answersCol(roomCode, qIdx) {
+        const clean = roomCode.trim().toUpperCase();
+        return collection(this.db, 'artifacts', this.appId, 'public', 'data', `room_answers_${clean}_q${qIdx}`);
+      },
+
+      answerDoc(roomCode, qIdx, playerId) {
+        const clean = roomCode.trim().toUpperCase();
+        return doc(this.db, 'artifacts', this.appId, 'public', 'data', `room_answers_${clean}_q${qIdx}`, playerId);
+      },
+
+      // Unified Cross-Device + Fallback Storage Operations
+      async writeRoom(roomCode, data) {
+        const clean = roomCode.trim().toUpperCase();
+        await this.init();
+        if (this.mode === 'firestore' && this.user) {
+          try {
+            await setDoc(this.roomDoc(clean), data);
+            return;
+          } catch (err) {
+            if (this.isPermissionError(err)) this.activateLocalFallback();
+            else throw err;
+          }
+        }
+        this.saveLocalRoom(clean, { meta: data, players: {}, answers: {} });
+      },
+
+      async patchRoom(roomCode, partial) {
+        const clean = roomCode.trim().toUpperCase();
+        await this.init();
+        if (this.mode === 'firestore' && this.user) {
+          try {
+            await updateDoc(this.roomDoc(clean), partial);
+            return;
+          } catch (err) {
+            if (this.isPermissionError(err)) this.activateLocalFallback();
+            else throw err;
+          }
+        }
+        const r = this.getLocalRoom(clean);
+        if (r) {
+          r.meta = { ...r.meta, ...partial };
+          this.saveLocalRoom(clean, r);
+        }
+      },
+
+      async fetchRoom(roomCode) {
+        const clean = roomCode.trim().toUpperCase();
+        await this.init();
+        if (this.mode === 'firestore' && this.user) {
+          try {
+            const snap = await getDoc(this.roomDoc(clean));
+            return snap.exists() ? snap.data() : null;
+          } catch (err) {
+            if (this.isPermissionError(err)) this.activateLocalFallback();
+            else throw err;
+          }
+        }
+        const r = this.getLocalRoom(clean);
+        return r ? r.meta : null;
+      },
+
+      async fetchPlayers(roomCode) {
+        const clean = roomCode.trim().toUpperCase();
+        await this.init();
+        if (this.mode === 'firestore' && this.user) {
+          try {
+            const snap = await getDocs(this.playersCol(clean));
+            const list = [];
+            snap.forEach(d => list.push(d.data()));
+            return list;
+          } catch (err) {
+            if (this.isPermissionError(err)) this.activateLocalFallback();
+            else throw err;
+          }
+        }
+        const r = this.getLocalRoom(clean);
+        return r && r.players ? Object.values(r.players) : [];
+      },
+
+      async upsertPlayer(roomCode, playerId, playerData, isUpdate = false) {
+        const clean = roomCode.trim().toUpperCase();
+        await this.init();
+        if (this.mode === 'firestore' && this.user) {
+          try {
+            if (isUpdate) await updateDoc(this.playerDoc(clean, playerId), playerData);
+            else await setDoc(this.playerDoc(clean, playerId), playerData);
+            return;
+          } catch (err) {
+            if (this.isPermissionError(err)) this.activateLocalFallback();
+            else throw err;
+          }
+        }
+        const r = this.getLocalRoom(clean);
+        if (r) {
+          r.players[playerId] = { ...(r.players[playerId] || {}), ...playerData };
+          this.saveLocalRoom(clean, r);
+        }
+      },
+
+      async removePlayer(roomCode, playerId) {
+        const clean = roomCode.trim().toUpperCase();
+        await this.init();
+        if (this.mode === 'firestore' && this.user) {
+          try {
+            await deleteDoc(this.playerDoc(clean, playerId));
+            return;
+          } catch (err) {
+            if (this.isPermissionError(err)) this.activateLocalFallback();
+            else throw err;
+          }
+        }
+        const r = this.getLocalRoom(clean);
+        if (r && r.players) {
+          delete r.players[playerId];
+          this.saveLocalRoom(clean, r);
+        }
+      },
+
+      async submitPlayerAnswer(roomCode, qIdx, playerId, answerData) {
+        const clean = roomCode.trim().toUpperCase();
+        await this.init();
+        if (this.mode === 'firestore' && this.user) {
+          try {
+            await setDoc(this.answerDoc(clean, qIdx, playerId), answerData);
+            return;
+          } catch (err) {
+            if (this.isPermissionError(err)) this.activateLocalFallback();
+            else throw err;
+          }
+        }
+        const r = this.getLocalRoom(clean);
+        if (r) {
+          if (!r.answers[qIdx]) r.answers[qIdx] = {};
+          r.answers[qIdx][playerId] = answerData;
+          this.saveLocalRoom(clean, r);
+        }
+      },
+
+      watchRoom(roomCode, callback) {
+        const clean = roomCode.trim().toUpperCase();
+        if (this.mode === 'firestore' && this.user) {
+          return onSnapshot(this.roomDoc(clean), (snap) => {
+            if (snap.exists()) callback(snap.data());
+          }, (err) => {
+            if (this.isPermissionError(err)) {
+              this.activateLocalFallback();
+              this.watchRoom(clean, callback);
+            }
+          });
+        }
+        const handler = () => {
+          const r = this.getLocalRoom(clean);
+          if (r && r.meta) callback(r.meta);
+        };
+        this.localListeners.push(handler);
+        const interval = setInterval(handler, 500);
+        handler();
+        return () => {
+          clearInterval(interval);
+          this.localListeners = this.localListeners.filter(f => f !== handler);
+        };
+      },
+
+      watchPlayers(roomCode, callback) {
+        const clean = roomCode.trim().toUpperCase();
+        if (this.mode === 'firestore' && this.user) {
+          return onSnapshot(this.playersCol(clean), (snap) => {
+            const map = {};
+            snap.forEach(d => { map[d.id] = d.data(); });
+            callback(map);
+          }, (err) => {
+            if (this.isPermissionError(err)) {
+              this.activateLocalFallback();
+              this.watchPlayers(clean, callback);
+            }
+          });
+        }
+        const handler = () => {
+          const r = this.getLocalRoom(clean);
+          callback(r && r.players ? r.players : {});
+        };
+        this.localListeners.push(handler);
+        const interval = setInterval(handler, 500);
+        handler();
+        return () => {
+          clearInterval(interval);
+          this.localListeners = this.localListeners.filter(f => f !== handler);
+        };
+      },
+
+      watchAnswers(roomCode, qIdx, callback) {
+        const clean = roomCode.trim().toUpperCase();
+        if (this.mode === 'firestore' && this.user) {
+          return onSnapshot(this.answersCol(clean, qIdx), (snap) => {
+            callback(snap.size);
+          }, (err) => {
+            if (this.isPermissionError(err)) {
+              this.activateLocalFallback();
+              this.watchAnswers(clean, callback);
+            }
+          });
+        }
+        const handler = () => {
+          const r = this.getLocalRoom(clean);
+          const count = r && r.answers && r.answers[qIdx] ? Object.keys(r.answers[qIdx]).length : 0;
+          callback(count);
+        };
+        this.localListeners.push(handler);
+        const interval = setInterval(handler, 500);
+        handler();
+        return () => {
+          clearInterval(interval);
+          this.localListeners = this.localListeners.filter(f => f !== handler);
+        };
+      }
+    };
+
+    /* ==========================================================================
+       5. UNIVERSAL AI QUESTION GENERATOR ENGINE & TOPIC BANKS
+       ========================================================================== */
+    const QuizEngine = {
+      currentQuiz: {
+        id: 'quiz_' + Date.now(),
+        title: 'Untitled Quiz',
+        topic: 'General Knowledge',
+        subtopic: '',
+        ageRange: 'Teenagers (13-17)',
+        level: 'B1 (Intermediate)',
+        timePerQuestion: 20,
+        questions: []
+      },
+
+      // Fisher-Yates shuffle for answer options while preserving exact correctIndex
+      shuffleOptions(questionObj) {
+        const opts = [...questionObj.options];
+        const correctText = opts[questionObj.correctIndex];
+        for (let i = opts.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [opts[i], opts[j]] = [opts[j], opts[i]];
+        }
+        return {
+          ...questionObj,
+          options: opts,
+          correctIndex: Math.max(0, opts.indexOf(correctText))
+        };
+      },
+
+      // Specialized high-accuracy grammar fallback banks (strictly isolated by topic)
+      getTopicFallbackBank(topic) {
+        const t = topic.toLowerCase();
+        if (t.includes('passive')) {
+          return [
+            { type: 'Multiple Choice', question: 'Rewrite in the passive voice: "The chef prepares fresh sushi every morning."', options: ['Fresh sushi is prepared by the chef every morning.', 'Fresh sushi was prepared by the chef every morning.', 'Fresh sushi is preparing by the chef every morning.', 'Fresh sushi has prepared by the chef every morning.'], correctIndex: 0, explanation: 'Present Simple Passive uses am/is/are + past participle (is prepared).' },
+            { type: 'Fill in the Blank', question: 'Complete the sentence: "The historic bridge ______ built in 1894."', options: ['was', 'were', 'has', 'is being'], correctIndex: 0, explanation: 'A completed past action with a singular subject ("bridge") takes "was + past participle".' },
+            { type: 'Error Correction', question: 'Which passive sentence is grammatically correct?', options: ['All flight tickets have been booked already.', 'All flight tickets have booked already.', 'All flight tickets are been booked already.', 'All flight tickets were booking already.'], correctIndex: 0, explanation: 'Present Perfect Passive requires "have/has been + past participle".' },
+            { type: 'Multiple Choice', question: 'Choose the correct passive form: "Someone stole my bicycle yesterday."', options: ['My bicycle was stolen yesterday.', 'My bicycle is stolen yesterday.', 'My bicycle stole yesterday.', 'My bicycle has been stolen yesterday.'], correctIndex: 0, explanation: 'Past Simple Passive uses "was/were + past participle" (was stolen).' }
+          ];
+        }
+        if (t.includes('inversion')) {
+          return [
+            { type: 'Multiple Choice', question: 'Choose the correct negative inversion: "______ such a breathtaking aurora."', options: ['Seldom have I seen', 'Seldom I have seen', 'Seldom I saw', 'Seldom did I saw'], correctIndex: 0, explanation: 'Negative adverbials like "Seldom" at the start require auxiliary + subject inversion ("have I seen").' },
+            { type: 'Fill in the Blank', question: 'Complete: "Not only ______ the exam, but she also got the highest score."', options: ['did she pass', 'she passed', 'she did pass', 'passed she'], correctIndex: 0, explanation: 'After "Not only" at the beginning of a clause, invert the auxiliary "did" before the subject "she".' },
+            { type: 'Multiple Choice', question: 'Select the accurate sentence with "Hardly":', options: ['Hardly had we arrived when it started pouring.', 'Hardly we had arrived when it started pouring.', 'Hardly had we arrived than it started pouring.', 'Hardly did we arrived when it started pouring.'], correctIndex: 0, explanation: '"Hardly + had + subject + past participle ... when" is the standard past perfect inversion.' },
+            { type: 'Error Correction', question: 'Identify the properly inverted sentence:', options: ['Under no circumstances should you share your password.', 'Under no circumstances you should share your password.', 'Under no circumstances should share you your password.', 'Under no circumstances you share should your password.'], correctIndex: 0, explanation: 'Prepositional phrases with "no" trigger modal + subject inversion ("should you share").' }
+          ];
+        }
+        if (t.includes('future perfect')) {
+          return [
+            { type: 'Multiple Choice', question: 'By next July, Maria ______ at this company for ten years.', options: ['will have been working', 'will have worked to', 'is working', 'worked'], correctIndex: 0, explanation: 'Future Perfect Continuous ("will have been + -ing") emphasizes ongoing duration up to a future point.' },
+            { type: 'Fill in the Blank', question: 'Don’t call at 8 PM; we ______ dinner by then.', options: ['will have finished', 'will have been finishing', 'finish', 'have finished'], correctIndex: 0, explanation: 'Future Perfect Simple ("will have + past participle") expresses a completed action before a future time.' },
+            { type: 'Multiple Choice', question: 'How many pages ______ by the time the library closes?', options: ['will you have read', 'will you have been reading', 'do you read', 'are you reading'], correctIndex: 0, explanation: 'Questions focusing on completed quantity ("how many pages") use Future Perfect Simple.' },
+            { type: 'Error Correction', question: 'Choose the best sentence contrasting duration and completion:', options: ['By noon, he will have been driving for six hours straight.', 'By noon, he will has been driving for six hours straight.', 'By noon, he will have driving for six hours straight.', 'By noon, he is having driven for six hours straight.'], correctIndex: 0, explanation: '"Will have been driving" properly shows continuous duration leading up to noon.' }
+          ];
+        }
+        if (t.includes('verb to be') || t.includes('to be')) {
+          return [
+            { type: 'Fill in the Blank', question: 'Complete the sentence: "My best friends ______ from Guadalajara."', options: ['are', 'is', 'am', 'be'], correctIndex: 0, explanation: 'Plural subjects ("My best friends" = they) use "are".' },
+            { type: 'Multiple Choice', question: 'Choose the correct question form:', options: ['Is she ready for the presentation?', 'Are she ready for the presentation?', 'Am she ready for the presentation?', 'She is ready for the presentation?'], correctIndex: 0, explanation: 'Third-person singular ("she") inverts with "Is" to form a question.' },
+            { type: 'Fill in the Blank', question: 'Complete the negative sentence: "I ______ tired today; I feel great!"', options: ["'m not", "isn't", "aren't", "not am"], correctIndex: 0, explanation: 'First-person singular "I" pairs with "am not" ("\'m not").' },
+            { type: 'True or False', question: 'Is this sentence correct? "They is very happy with their new puppy."', options: ['False', 'True', 'Only in past tense', 'Only in questions'], correctIndex: 0, explanation: 'False — plural pronoun "They" requires "are", not "is".' }
+          ];
+        }
+        return null;
+      },
+
+      async generateWithGemini({ topic, subtopic, ageRange, level, difficulty, count, format, instructions }) {
+        const apiKey = "";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const systemPrompt = `You are an expert educational assessment designer for BLOOMIE.
+Generate EXACTLY ${count} high-quality, non-repetitive quiz questions strictly on the requested Topic and Subtopic.
+CRITICAL RULES:
+1. Target Student Age/Group: "${ageRange}". Adapt tone, vocabulary, scenarios, and complexity strictly to this age group.
+2. Proficiency Level: "${level}". Difficulty: "${difficulty}". Format Mix: "${format}".
+3. ZERO filler templates (never output "What is the definition of this topic?", "Case #2", or generic placeholders). Every question must test real comprehension, grammar structure, or applied problem-solving.
+4. For English grammar topics, isolate ONLY the requested structure without mixing unrelated tenses.
+5. Each question MUST have 4 distinct, plausible options (or 2 clear options + 2 distractors for True/False if 4 options are needed, keep 4 crisp options), an exact integer "correctIndex" (0-3), and a concise "explanation" starting with "💡 ".
+6. Return ONLY valid JSON matching the schema.`;
+
+        const userPrompt = `Topic: ${topic}
+Subtopic: ${subtopic || 'General core concepts'}
+Student Age Range: ${ageRange}
+Level: ${level}
+Difficulty: ${difficulty}
+Exact Question Count: ${count}
+Preferred Formats: ${format}
+Additional Teacher Instructions: ${instructions || 'Make questions engaging, authentic, and crystal clear.'}`;
+
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          generationConfig: {
+            temperature: 0.45,
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  type: { type: "STRING" },
+                  question: { type: "STRING" },
+                  options: { type: "ARRAY", items: { type: "STRING" } },
+                  correctIndex: { type: "INTEGER" },
+                  explanation: { type: "STRING" }
+                },
+                required: ["type", "question", "options", "correctIndex", "explanation"]
+              }
+            }
+          }
+        };
+
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) throw new Error('API response error ' + response.status);
+          const data = await response.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error('Empty AI payload');
+
+          const parsed = JSON.parse(rawText);
+          if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Invalid question array');
+
+          // Validate & Fisher-Yates shuffle every question
+          const cleaned = parsed.slice(0, count).map((q, idx) => {
+            const validOpts = Array.isArray(q.options) && q.options.length >= 2
+              ? q.options.slice(0, 4)
+              : ['Option A', 'Option B', 'Option C', 'Option D'];
+            while (validOpts.length < 4) validOpts.push(`Choice ${validOpts.length + 1}`);
+            const safeIdx = (typeof q.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex < validOpts.length)
+              ? q.correctIndex
+              : 0;
+            return this.shuffleOptions({
+              id: `q_${Date.now()}_${idx}`,
+              type: q.type || 'Multiple Choice',
+              question: String(q.question || '').trim(),
+              options: validOpts.map(o => String(o).trim()),
+              correctIndex: safeIdx,
+              explanation: String(q.explanation || '💡 Review the key rule for this concept.').trim()
+            });
+          });
+
+          return cleaned;
+        } catch (err) {
+          console.warn('Gemini generation fallback check:', err);
+          const fallbackBank = this.getTopicFallbackBank(topic);
+          if (fallbackBank) {
+            const expanded = [];
+            for (let i = 0; i < count; i++) {
+              const base = fallbackBank[i % fallbackBank.length];
+              expanded.push(this.shuffleOptions({ ...base, id: `fb_${Date.now()}_${i}` }));
+            }
+            return expanded;
+          }
+          throw err;
+        }
+      }
+    };
+    window.QuizEngine = QuizEngine;
+
+    /* ==========================================================================
+       6. HOST SETUP CONTROLLER (WITH MANDATORY AGE GATE)
+       ========================================================================== */
+    const HostSetup = {
+      selectedAge: '',
+
+      selectAge(ageCategory, btnEl) {
+        this.selectedAge = ageCategory;
+        document.querySelectorAll('.age-btn').forEach(b => {
+          b.classList.remove('bg-pink-500', 'text-white', 'border-pink-600');
+          b.classList.add('bg-white', 'text-gray-700', 'border-pink-200');
+        });
+        btnEl.classList.remove('bg-white', 'text-gray-700', 'border-pink-200');
+        btnEl.classList.add('bg-pink-500', 'text-white', 'border-pink-600');
+
+        const customWrapper = document.getElementById('custom-age-wrapper');
+        if (ageCategory === 'Custom') {
+          customWrapper.classList.remove('hidden');
+          document.getElementById('ai-custom-age').focus();
+        } else {
+          customWrapper.classList.add('hidden');
+        }
+      },
+
+      getResolvedAge() {
+        if (!this.selectedAge) return '';
+        if (this.selectedAge === 'Custom') {
+          return document.getElementById('ai-custom-age').value.trim();
+        }
+        return this.selectedAge;
+      },
+
+      applyPreset(topic, subtopic, level) {
+        document.getElementById('ai-topic').value = topic;
+        document.getElementById('ai-subtopic').value = subtopic;
+        document.getElementById('ai-level').value = level;
+        if (!document.getElementById('ai-quiz-title').value.trim()) {
+          document.getElementById('ai-quiz-title').value = `${topic} Challenge`;
+        }
+        UI.toast(`Preset loaded: ${topic}. Select Student Age & Generate!`, 'info');
+      },
+
+      async generateQuiz() {
+        const topic = document.getElementById('ai-topic').value.trim();
+        const subtopic = document.getElementById('ai-subtopic').value.trim();
+        const ageRange = this.getResolvedAge();
+        const level = document.getElementById('ai-level').value;
+        const difficulty = document.getElementById('ai-difficulty').value;
+        const count = Math.min(50, Math.max(1, parseInt(document.getElementById('ai-count').value || '8', 10)));
+        const format = document.getElementById('ai-format').value;
+        const timePerQuestion = parseInt(document.getElementById('ai-time').value || '20', 10);
+        const instructions = document.getElementById('ai-instructions').value.trim();
+        const title = document.getElementById('ai-quiz-title').value.trim() || `${topic} Quiz`;
+
+        if (!topic) {
+          UI.toast('Please enter a Subject or Topic first.', 'error');
+          document.getElementById('ai-topic').focus();
+          return;
+        }
+
+        // Mandatory Age Gate
+        if (!ageRange) {
+          UI.toast('Please select the Student Age / Age Range before generating!', 'error');
+          return;
+        }
+
+        const btn = document.getElementById('generate-quiz-btn');
+        const loader = document.getElementById('ai-loading-banner');
+        btn.disabled = true;
+        loader.classList.remove('hidden');
+
+        try {
+          const questions = await QuizEngine.generateWithGemini({
+            topic, subtopic, ageRange, level, difficulty, count, format, instructions
+          });
+
+          QuizEngine.currentQuiz = {
+            id: 'quiz_' + Date.now(),
+            title,
+            topic,
+            subtopic,
+            ageRange,
+            level,
+            timePerQuestion,
+            questions
+          };
+
+          SoundFX.correct();
+          QuizEditor.render();
+          UI.navigate('quiz-editor');
+          UI.toast(`Generated ${questions.length} questions for ${ageRange}!`, 'success');
+        } catch (err) {
+          UI.toast('Unable to generate relevant questions. Please try again.', 'error');
+        } finally {
+          btn.disabled = false;
+          loader.classList.add('hidden');
+        }
+      },
+
+      createBlankQuiz() {
+        const topic = document.getElementById('ai-topic').value.trim() || 'Custom Quiz';
+        const ageRange = this.getResolvedAge() || 'All Ages';
+        QuizEngine.currentQuiz = {
+          id: 'quiz_' + Date.now(),
+          title: document.getElementById('ai-quiz-title').value.trim() || topic,
+          topic,
+          subtopic: '',
+          ageRange,
+          level: document.getElementById('ai-level').value,
+          timePerQuestion: parseInt(document.getElementById('ai-time').value || '20', 10),
+          questions: [{
+            id: 'q_' + Date.now(),
+            type: 'Multiple Choice',
+            question: 'Type your first question here...',
+            options: ['Correct Answer', 'Distractor 1', 'Distractor 2', 'Distractor 3'],
+            correctIndex: 0,
+            explanation: '💡 Add a helpful explanation here.'
+          }]
+        };
+        QuizEditor.render();
+        UI.navigate('quiz-editor');
+      }
+    };
+    window.HostSetup = HostSetup;
+
+    /* ==========================================================================
+       7. QUIZ EDITOR & AUTOMATIC EXISTING QUIZ IMPROVER
+       ========================================================================== */
+    const QuizEditor = {
+      render() {
+        const qz = QuizEngine.currentQuiz;
+        document.getElementById('editor-quiz-title').textContent = qz.title;
+        document.getElementById('editor-badge-topic').textContent = qz.topic;
+        document.getElementById('editor-badge-age').textContent = qz.ageRange || 'All Ages';
+        document.getElementById('editor-question-count').textContent = qz.questions.length;
+
+        const container = document.getElementById('editor-questions-list');
+        container.innerHTML = qz.questions.map((q, idx) => `
+          <div class="bg-white rounded-3xl border-2 border-pink-100 p-5 shadow-xs">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-pink-500 text-white font-display font-bold flex items-center justify-center text-sm">${idx + 1}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-extrabold text-xs">${q.type}</span>
+              </div>
+              <button onclick="QuizEditor.deleteQuestion(${idx})" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs">
+                🗑 Delete
+              </button>
+            </div>
+
+            <input type="text" value="${this.escapeAttr(q.question)}"
+              onchange="QuizEditor.updateField(${idx}, 'question', this.value)"
+              class="w-full px-4 py-2.5 rounded-xl border-2 border-gray-200 focus:border-pink-400 focus:outline-none font-bold text-gray-900 mb-3" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+              ${q.options.map((opt, optIdx) => `
+                <div class="flex items-center gap-2 p-2 rounded-xl border-2 ${optIdx === q.correctIndex ? 'border-emerald-400 bg-emerald-50/70' : 'border-gray-200 bg-gray-50/50'}">
+                  <input type="radio" name="correct_${idx}" ${optIdx === q.correctIndex ? 'checked' : ''}
+                    onchange="QuizEditor.updateField(${idx}, 'correctIndex', ${optIdx})"
+                    class="w-4 h-4 accent-emerald-600 cursor-pointer" title="Mark as correct answer" />
+                  <input type="text" value="${this.escapeAttr(opt)}"
+                    onchange="QuizEditor.updateOption(${idx}, ${optIdx}, this.value)"
+                    class="flex-1 bg-transparent font-bold text-sm text-gray-800 focus:outline-none" />
+                </div>
+              `).join('')}
+            </div>
+
+            <input type="text" value="${this.escapeAttr(q.explanation || '')}"
+              onchange="QuizEditor.updateField(${idx}, 'explanation', this.value)"
+              placeholder="💡 Explanation shown after answering..."
+              class="w-full px-3.5 py-2 rounded-xl bg-amber-50/60 border border-amber-200 text-xs font-bold text-amber-950 focus:outline-none" />
+          </div>
+        `).join('');
+      },
+
+      escapeAttr(str) {
+        return String(str).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      },
+
+      updateField(qIdx, key, val) {
+        QuizEngine.currentQuiz.questions[qIdx][key] = val;
+        if (key === 'correctIndex') this.render();
+      },
+
+      updateOption(qIdx, optIdx, val) {
+        QuizEngine.currentQuiz.questions[qIdx].options[optIdx] = val;
+      },
+
+      deleteQuestion(qIdx) {
+        if (QuizEngine.currentQuiz.questions.length <= 1) {
+          UI.toast('A quiz needs at least 1 question.', 'error');
+          return;
+        }
+        QuizEngine.currentQuiz.questions.splice(qIdx, 1);
+        this.render();
+      },
+
+      addManualQuestion() {
+        QuizEngine.currentQuiz.questions.push({
+          id: 'q_' + Date.now(),
+          type: 'Multiple Choice',
+          question: 'New question...',
+          options: ['Answer A', 'Answer B', 'Answer C', 'Answer D'],
+          correctIndex: 0,
+          explanation: '💡 Explanation here.'
+        });
+        this.render();
+      },
+
+      saveCurrentQuiz() {
+        const saved = JSON.parse(localStorage.getItem('bloomie_saved_quizzes') || '[]');
+        const existingIdx = saved.findIndex(q => q.id === QuizEngine.currentQuiz.id);
+        if (existingIdx >= 0) saved[existingIdx] = QuizEngine.currentQuiz;
+        else saved.unshift(QuizEngine.currentQuiz);
+        localStorage.setItem('bloomie_saved_quizzes', JSON.stringify(saved.slice(0, 30)));
+        UI.toast('Quiz saved to My Quizzes library!', 'success');
+      },
+
+      startSoloFromEditor() {
+        const qz = QuizEngine.currentQuiz;
+        SoloPractice.launchWithQuestions(qz.title, qz.questions, qz.timePerQuestion);
+      }
+    };
+    window.QuizEditor = QuizEditor;
+
+    const AIQuizImproverModal = {
+      open() {
+        document.getElementById('improver-modal').classList.remove('hidden');
+      },
+      close() {
+        document.getElementById('improver-modal').classList.add('hidden');
+      },
+      async run() {
+        const topic = document.getElementById('improver-topic-input').value.trim() || 'General English';
+        const rawText = document.getElementById('improver-raw-text').value.trim();
+        if (!rawText) {
+          UI.toast('Paste at least one question to improve.', 'error');
+          return;
+        }
+        const btn = document.getElementById('improver-run-btn');
+        btn.disabled = true;
+        btn.textContent = 'Auditing & Upgrading Questions...';
+
+        try {
+          const lines = rawText.split('\n').filter(l => l.trim().length > 2);
+          const count = Math.min(25, Math.max(2, lines.length));
+          const improved = await QuizEngine.generateWithGemini({
+            topic,
+            subtopic: 'Upgraded contextual assessment',
+            ageRange: HostSetup.getResolvedAge() || 'Teenagers & Adults',
+            level: document.getElementById('ai-level').value,
+            difficulty: 'Medium',
+            count,
+            format: 'Mixed Interactive',
+            instructions: `Audit and replace these weak/repetitive draft questions with rich, authentic, real-world contextual questions on "${topic}". Verify every answer and attach a 💡 Explanation to each:\n${rawText}`
+          });
+
+          QuizEngine.currentQuiz = {
+            id: 'quiz_' + Date.now(),
+            title: `${topic} (AI Upgraded)`,
+            topic,
+            subtopic: 'Upgraded',
+            ageRange: HostSetup.getResolvedAge() || 'Teenagers & Adults',
+            level: document.getElementById('ai-level').value,
+            timePerQuestion: 20,
+            questions: improved
+          };
+
+          this.close();
+          QuizEditor.render();
+          UI.navigate('quiz-editor');
+          SoundFX.correct();
+          UI.toast(`Upgraded ${improved.length} questions with verified answers & explanations!`, 'success');
+        } catch (err) {
+          UI.toast('Unable to improve questions right now. Please try again.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Upgrade & Fix Quiz Questions ✨';
+        }
+      }
+    };
+    window.AIQuizImproverModal = AIQuizImproverModal;
+
+    /* ==========================================================================
+       8. CROSS-DEVICE MULTIPLAYER HOST ENGINE (FIRESTORE REAL-TIME SYNC)
+       ========================================================================== */
+    const MultiplayerHost = {
+      roomCode: null,
+      roomUnsub: null,
+      playersUnsub: null,
+      answersUnsub: null,
+      playersMap: {},
+      currentQIdx: 0,
+      timerInterval: null,
+      maxPlayers: 30,
+
+      generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        return code;
+      },
+
+      async createRoom() {
+        await CloudDB.init();
+
+        const quiz = QuizEngine.currentQuiz;
+        if (!quiz.questions || quiz.questions.length === 0) {
+          UI.toast('Add at least one question before hosting.', 'error');
+          return;
+        }
+
+        this.maxPlayers = Math.min(30, Math.max(1, parseInt(document.getElementById('host-max-players').value || '30', 10)));
+        const scoringMode = document.getElementById('host-scoring-mode').value;
+        this.roomCode = this.generateRoomCode();
+        this.playersMap = {};
+        this.currentQIdx = 0;
+
+        try {
+          await CloudDB.writeRoom(this.roomCode, {
+            roomCode: this.roomCode,
+            hostId: ProfileStore.data.playerId,
+            quizTitle: quiz.title,
+            topic: quiz.topic,
+            quizData: JSON.stringify(quiz),
+            maxPlayers: this.maxPlayers,
+            scoringMode,
+            status: 'waiting',
+            currentQuestionIndex: 0,
+            questionStartTime: Date.now(),
+            createdAt: Date.now()
+          });
+
+          // Render Lobby UI
+          document.getElementById('lobby-quiz-title').textContent = quiz.title;
+          document.getElementById('lobby-room-pin').textContent = this.roomCode;
+          this.renderQRCode(this.roomCode);
+          this.renderPlayersGrid();
+          UI.navigate('host-lobby');
+          this.listenToPlayers();
+          UI.toast(`Room ${this.roomCode} is LIVE! Students can join from any device.`, 'success');
+        } catch (err) {
+          console.error('Create room error:', err);
+          UI.toast('Could not create room. Please try again.', 'error');
+        }
+      },
+
+      renderQRCode(code) {
+        const qrContainer = document.getElementById('lobby-qrcode');
+        qrContainer.innerHTML = '';
+        const joinUrl = `${window.location.origin}${window.location.pathname}?pin=${code}`;
+        try {
+          new QRCode(qrContainer, {
+            text: joinUrl,
+            width: 112,
+            height: 112,
+            colorDark: '#2D2A32',
+            colorLight: '#FFFFFF'
+          });
+        } catch (e) {}
+      },
+
+      copyPin() {
+        const joinUrl = `${window.location.origin}${window.location.pathname}?pin=${this.roomCode}`;
+        const textToCopy = `Join my BLOOMIE Live Quiz! PIN: ${this.roomCode} — Link: ${joinUrl}`;
+        const ta = document.createElement('textarea');
+        ta.value = textToCopy;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        UI.toast(`Copied PIN ${this.roomCode} & Join Link!`, 'success');
+      },
+
+      listenToPlayers() {
+        if (this.playersUnsub) this.playersUnsub();
+        this.playersUnsub = CloudDB.watchPlayers(this.roomCode, (updated) => {
+          this.playersMap = updated || {};
+          this.renderPlayersGrid();
+        });
+      },
+
+      renderPlayersGrid() {
+        const players = Object.values(this.playersMap);
+        document.getElementById('lobby-player-counter').textContent = `${players.length} / ${this.maxPlayers}`;
+        const grid = document.getElementById('lobby-players-grid');
+
+        if (players.length === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full flex flex-col items-center justify-center py-10 text-center text-gray-400">
+              <div class="text-4xl mb-2 animate-bounce">📱</div>
+              <p class="font-bold text-sm">No students joined yet. Share PIN <strong class="text-pink-500">${this.roomCode}</strong> or scan the QR code!</p>
+            </div>
+          `;
+          return;
+        }
+
+        grid.innerHTML = players.map(p => `
+          <div class="bg-pink-50/70 border-2 border-pink-200 rounded-2xl p-3 text-center animate-pop relative group">
+            <button onclick="MultiplayerHost.kickPlayer('${p.playerId}')" title="Remove player" class="hidden group-hover:flex absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-bold items-center justify-center">✕</button>
+            <div class="w-14 h-14 mx-auto mb-1.5 rounded-2xl bg-white border border-pink-200 flex items-center justify-center">
+              ${renderPixelAvatarSVG(p.avatar, 'w-12 h-12')}
+            </div>
+            <div class="font-bold text-sm text-gray-900 truncate">${this.escapeHtml(p.nickname)}</div>
+            <div class="text-[10px] font-extrabold text-emerald-600 uppercase">Ready</div>
+          </div>
+        `).join('');
+      },
+
+      escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      },
+
+      async kickPlayer(playerId) {
+        try {
+          await CloudDB.removePlayer(this.roomCode, playerId);
+        } catch (e) {}
+      },
+
+      async closeRoom() {
+        if (this.playersUnsub) this.playersUnsub();
+        if (this.answersUnsub) this.answersUnsub();
+        clearInterval(this.timerInterval);
+        if (this.roomCode) {
+          try { await CloudDB.patchRoom(this.roomCode, { status: 'finished' }); } catch (e) {}
+        }
+        UI.navigate('home');
+      },
+
+      async startGame() {
+        const players = Object.values(this.playersMap);
+        if (players.length === 0) {
+          UI.toast('Wait for at least 1 student to join before starting!', 'error');
+          return;
+        }
+        this.currentQIdx = 0;
+        await this.launchQuestion(0);
+      },
+
+      async launchQuestion(qIdx) {
+        const quiz = QuizEngine.currentQuiz;
+        const q = quiz.questions[qIdx];
+        const duration = quiz.timePerQuestion || 20;
+        const startTime = Date.now();
+
+        await CloudDB.patchRoom(this.roomCode, {
+          status: 'question',
+          currentQuestionIndex: qIdx,
+          questionStartTime: startTime,
+          questionDuration: duration
+        });
+
+        // Setup Host Gameplay View
+        UI.navigate('gameplay');
+        document.getElementById('game-mode-badge').textContent = `HOST LIVE • PIN ${this.roomCode}`;
+        document.getElementById('host-gameplay-controls').classList.remove('hidden');
+        document.getElementById('game-score-pill').classList.add('hidden');
+        document.getElementById('game-interim-leaderboard').classList.add('hidden');
+        document.getElementById('game-feedback-banner').classList.add('hidden');
+
+        document.getElementById('game-q-current').textContent = qIdx + 1;
+        document.getElementById('game-q-total').textContent = quiz.questions.length;
+        document.getElementById('game-format-tag').textContent = q.type;
+        document.getElementById('game-question-text').textContent = q.question;
+
+        // Show options on projector screen (disabled for host)
+        GameplayRenderer.renderOptions(q, null, true);
+
+        // Listen to live answers for this question
+        if (this.answersUnsub) this.answersUnsub();
+        this.answersUnsub = CloudDB.watchAnswers(this.roomCode, qIdx, (answeredCount) => {
+          const totalPlayers = Object.keys(this.playersMap).length;
+          document.getElementById('host-answers-count').textContent = `${answeredCount}/${totalPlayers}`;
+          if (totalPlayers > 0 && answeredCount >= totalPlayers) {
+            clearInterval(this.timerInterval);
+            this.revealAndShowLeaderboard(qIdx);
+          }
+        });
+
+        // Host Synchronized Countdown
+        clearInterval(this.timerInterval);
+        this.timerInterval = setInterval(async () => {
+          const elapsed = Math.floor((Date.now() - startTime) / 1000);
+          const remaining = Math.max(0, duration - elapsed);
+          document.getElementById('game-timer-value').textContent = remaining;
+          if (remaining <= 0) {
+            clearInterval(this.timerInterval);
+            this.forceNextStep();
+          }
+        }, 250);
+      },
+
+      async forceNextStep() {
+        clearInterval(this.timerInterval);
+        const roomData = await CloudDB.fetchRoom(this.roomCode);
+        if (!roomData) return;
+        if (roomData.status === 'question') {
+          await this.revealAndShowLeaderboard(this.currentQIdx);
+        } else if (roomData.status === 'leaderboard') {
+          await this.advanceToNextQuestion();
+        }
+      },
+
+      async revealAndShowLeaderboard(qIdx) {
+        const quiz = QuizEngine.currentQuiz;
+        const q = quiz.questions[qIdx];
+
+        // Highlight correct option on host screen
+        GameplayRenderer.highlightCorrectOption(q.correctIndex);
+
+        await CloudDB.patchRoom(this.roomCode, {
+          status: 'leaderboard',
+          currentQuestionIndex: qIdx
+        });
+
+        // Show Interim Leaderboard
+        const sorted = Object.values(this.playersMap).sort((a, b) => (b.score || 0) - (a.score || 0));
+        const lbContainer = document.getElementById('game-interim-leaderboard');
+        const lbList = document.getElementById('interim-leaderboard-list');
+        const nextBtn = document.getElementById('host-next-question-btn');
+
+        lbContainer.classList.remove('hidden');
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = (qIdx + 1 >= quiz.questions.length) ? 'Show Final Podium 🏆' : 'Next Question →';
+
+        lbList.innerHTML = sorted.slice(0, 10).map((p, i) => `
+          <div class="flex items-center justify-between p-3 rounded-2xl ${i === 0 ? 'bg-amber-50 border-2 border-amber-300' : 'bg-gray-50 border border-gray-200'}">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-lg bg-pink-500 text-white font-display font-bold text-sm flex items-center justify-center">${i + 1}</span>
+              <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center">${renderPixelAvatarSVG(p.avatar, 'w-8 h-8')}</div>
+              <span class="font-bold text-gray-900">${this.escapeHtml(p.nickname)}</span>
+            </div>
+            <span class="font-display font-bold text-lg text-purple-700">${p.score || 0} pts</span>
+          </div>
+        `).join('');
+      },
+
+      async advanceToNextQuestion() {
+        const quiz = QuizEngine.currentQuiz;
+        if (this.currentQIdx + 1 < quiz.questions.length) {
+          this.currentQIdx += 1;
+          await this.launchQuestion(this.currentQIdx);
+        } else {
+          await CloudDB.patchRoom(this.roomCode, { status: 'finished' });
+          const sorted = Object.values(this.playersMap).sort((a, b) => (b.score || 0) - (a.score || 0));
+          ResultsScreen.showMultiplayerHost(quiz.title, sorted);
+        }
+      }
+    };
+    window.MultiplayerHost = MultiplayerHost;
+
+    /* ==========================================================================
+       9. CROSS-DEVICE MULTIPLAYER STUDENT ENGINE (PHONES, TABLETS & LAPTOPS)
+       ========================================================================== */
+    const MultiplayerStudent = {
+      roomCode: null,
+      roomUnsub: null,
+      quizData: null,
+      scoringMode: 'speed',
+      currentQIdx: -1,
+      hasAnsweredCurrent: false,
+      lastSelectedIndex: null,
+      timerInterval: null,
+      score: 0,
+      correctCount: 0,
+      streak: 0,
+
+      showError(msg) {
+        const box = document.getElementById('join-error-box');
+        box.textContent = msg;
+        box.classList.remove('hidden');
+        SoundFX.wrong();
+      },
+
+      clearError() {
+        document.getElementById('join-error-box').classList.add('hidden');
+      },
+
+      async joinRoom() {
+        this.clearError();
+        await CloudDB.init();
+
+        const rawPin = document.getElementById('join-pin-input').value.trim().toUpperCase();
+        const nickname = document.getElementById('join-nickname-input').value.trim() || ProfileStore.data.nickname || 'Student';
+
+        if (!rawPin || rawPin.length < 4) {
+          this.showError('Invalid Room Code. Please check the PIN and try again.');
+          return;
+        }
+
+        const btn = document.getElementById('join-submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Connecting...';
+
+        try {
+          const room = await CloudDB.fetchRoom(rawPin);
+          if (!room) {
+            this.showError('Invalid Room Code. Please check the PIN and try again.');
+            btn.disabled = false;
+            btn.textContent = 'ENTER ROOM 🚀';
+            return;
+          }
+
+          const playerId = ProfileStore.data.playerId;
+          const allPlayers = await CloudDB.fetchPlayers(rawPin);
+          const existingPlayer = allPlayers.find(p => p.playerId === playerId);
+          const isReconnecting = Boolean(existingPlayer);
+
+          if (room.status !== 'waiting' && !isReconnecting) {
+            this.showError('This game has already started or ended.');
+            btn.disabled = false;
+            btn.textContent = 'ENTER ROOM 🚀';
+            return;
+          }
+
+          // Check capacity (1 to 30)
+          const maxP = room.maxPlayers || 30;
+          if (!isReconnecting && allPlayers.length >= maxP) {
+            this.showError('Room is full.');
+            btn.disabled = false;
+            btn.textContent = 'ENTER ROOM 🚀';
+            return;
+          }
+
+          // Save nickname to persistent profile
+          ProfileStore.data.nickname = nickname;
+          ProfileStore.save();
+
+          this.roomCode = rawPin;
+          this.quizData = typeof room.quizData === 'string' ? JSON.parse(room.quizData) : room.quizData;
+          this.scoringMode = room.scoringMode || 'speed';
+
+          if (isReconnecting) {
+            this.score = existingPlayer.score || 0;
+            this.correctCount = existingPlayer.correctCount || 0;
+            this.streak = existingPlayer.streak || 0;
+            await CloudDB.upsertPlayer(rawPin, playerId, {
+              nickname,
+              avatar: ProfileStore.data.equippedAvatar,
+              connected: true,
+              lastSeen: Date.now()
+            }, true);
+          } else {
+            this.score = 0;
+            this.correctCount = 0;
+            this.streak = 0;
+            await CloudDB.upsertPlayer(rawPin, playerId, {
+              playerId,
+              nickname,
+              avatar: ProfileStore.data.equippedAvatar,
+              score: 0,
+              correctCount: 0,
+              streak: 0,
+              connected: true,
+              lastSeen: Date.now()
+            }, false);
+          }
+
+          // Switch Join Screen to Waiting View
+          document.getElementById('join-form-container').classList.add('hidden');
+          document.getElementById('join-waiting-container').classList.remove('hidden');
+          document.getElementById('join-waiting-nickname').textContent = nickname;
+          document.getElementById('join-connected-pin').textContent = rawPin;
+          document.getElementById('join-waiting-avatar').innerHTML = renderPixelAvatarSVG(ProfileStore.data.equippedAvatar, 'w-20 h-20');
+
+          SoundFX.correct();
+          this.subscribeToRoomState();
+        } catch (err) {
+          console.error('Join room error:', err);
+          this.showError('Invalid Room Code. Please check the PIN and try again.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'ENTER ROOM 🚀';
+        }
+      },
+
+      subscribeToRoomState() {
+        if (this.roomUnsub) this.roomUnsub();
+        this.roomUnsub = CloudDB.watchRoom(this.roomCode, async (room) => {
+          if (!room) return;
+
+          if (room.status === 'question') {
+            if (this.currentQIdx !== room.currentQuestionIndex) {
+              this.currentQIdx = room.currentQuestionIndex;
+              this.hasAnsweredCurrent = false;
+              this.lastSelectedIndex = null;
+              this.renderQuestionScreen(room);
+            }
+          } else if (room.status === 'leaderboard') {
+            clearInterval(this.timerInterval);
+            this.renderQuestionReveal(room.currentQuestionIndex);
+          } else if (room.status === 'finished') {
+            clearInterval(this.timerInterval);
+            if (this.roomUnsub) this.roomUnsub();
+            await this.finishMultiplayerGame();
+          }
+        });
+      },
+
+      renderQuestionScreen(room) {
+        const q = this.quizData.questions[room.currentQuestionIndex];
+        const duration = room.questionDuration || 20;
+        const startTime = room.questionStartTime || Date.now();
+
+        UI.navigate('gameplay');
+        document.getElementById('game-mode-badge').textContent = `ROOM ${this.roomCode}`;
+        document.getElementById('host-gameplay-controls').classList.add('hidden');
+        document.getElementById('game-score-pill').classList.remove('hidden');
+        document.getElementById('game-player-score').textContent = this.score;
+        document.getElementById('game-feedback-banner').classList.add('hidden');
+        document.getElementById('game-interim-leaderboard').classList.add('hidden');
+
+        document.getElementById('game-q-current').textContent = room.currentQuestionIndex + 1;
+        document.getElementById('game-q-total').textContent = this.quizData.questions.length;
+        document.getElementById('game-format-tag').textContent = q.type;
+        document.getElementById('game-question-text').textContent = q.question;
+
+        GameplayRenderer.renderOptions(q, (selectedIdx) => this.submitAnswer(selectedIdx, startTime, duration), false);
+
+        // Synchronized countdown timer from host timestamp
+        clearInterval(this.timerInterval);
+        this.timerInterval = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - startTime) / 1000);
+          const rem = Math.max(0, duration - elapsed);
+          document.getElementById('game-timer-value').textContent = rem;
+          if (rem <= 0) clearInterval(this.timerInterval);
+        }, 250);
+      },
+
+      async submitAnswer(selectedIdx, startTime, duration) {
+        if (this.hasAnsweredCurrent) return;
+        this.hasAnsweredCurrent = true;
+        this.lastSelectedIndex = selectedIdx;
+
+        const q = this.quizData.questions[this.currentQIdx];
+        const isCorrect = selectedIdx === q.correctIndex;
+        const elapsedSec = Math.max(0, (Date.now() - startTime) / 1000);
+        const speedRatio = Math.max(0.2, 1 - (elapsedSec / Math.max(1, duration)) * 0.5);
+
+        let pointsEarned = 0;
+        if (isCorrect) {
+          this.correctCount += 1;
+          this.streak += 1;
+          pointsEarned = this.scoringMode === 'speed'
+            ? Math.round(1000 * speedRatio) + (this.streak * 50)
+            : 1000;
+          this.score += pointsEarned;
+          SoundFX.correct();
+        } else {
+          this.streak = 0;
+          SoundFX.wrong();
+        }
+
+        document.getElementById('game-player-score').textContent = this.score;
+        GameplayRenderer.lockOptionsAfterChoice(selectedIdx);
+
+        // Show waiting/submitted banner
+        const banner = document.getElementById('game-feedback-banner');
+        banner.className = 'max-w-4xl mx-auto mt-6 p-5 rounded-3xl border-2 bg-purple-50 border-purple-200 text-purple-900 animate-pop';
+        banner.classList.remove('hidden');
+        document.getElementById('feedback-status-title').textContent = '✨ Answer Locked In! Waiting for timer...';
+        document.getElementById('feedback-explanation-text').textContent = 'Results & explanation will appear as soon as everyone answers.';
+        document.getElementById('solo-next-btn').classList.add('hidden');
+
+        // Write answer & updated score to CloudDB (prevents duplicate submissions by playerId)
+        try {
+          const playerId = ProfileStore.data.playerId;
+          await CloudDB.submitPlayerAnswer(this.roomCode, this.currentQIdx, playerId, {
+            playerId,
+            selectedIndex: selectedIdx,
+            isCorrect,
+            pointsEarned,
+            submittedAt: Date.now()
+          });
+          await CloudDB.upsertPlayer(this.roomCode, playerId, {
+            score: this.score,
+            correctCount: this.correctCount,
+            streak: this.streak,
+            lastSeen: Date.now()
+          }, true);
+        } catch (e) {
+          console.error('Answer sync error:', e);
+        }
+      },
+
+      renderQuestionReveal(qIdx) {
+        const q = this.quizData.questions[qIdx];
+        GameplayRenderer.highlightCorrectOption(q.correctIndex);
+
+        const wasCorrect = this.lastSelectedIndex === q.correctIndex;
+        const banner = document.getElementById('game-feedback-banner');
+        banner.className = wasCorrect
+          ? 'max-w-4xl mx-auto mt-6 p-5 rounded-3xl border-2 bg-emerald-50 border-emerald-300 text-emerald-950 animate-pop'
+          : 'max-w-4xl mx-auto mt-6 p-5 rounded-3xl border-2 bg-rose-50 border-rose-300 text-rose-950 animate-pop';
+        banner.classList.remove('hidden');
+
+        document.getElementById('feedback-status-title').textContent = wasCorrect
+          ? '🎉 Awesome! Correct Answer!'
+          : (this.lastSelectedIndex === null ? '⏰ Time Up!' : '💡 Not quite!');
+        document.getElementById('feedback-explanation-text').textContent = q.explanation || `Correct answer: ${q.options[q.correctIndex]}`;
+      },
+
+      async finishMultiplayerGame() {
+        // Fetch final standings to calculate podium bonus
+        let rank = 0;
+        let allPlayers = [];
+        try {
+          allPlayers = await CloudDB.fetchPlayers(this.roomCode);
+          allPlayers.sort((a, b) => (b.score || 0) - (a.score || 0));
+          const myIdx = allPlayers.findIndex(p => p.playerId === ProfileStore.data.playerId);
+          if (myIdx >= 0) rank = myIdx + 1;
+        } catch (e) {}
+
+        const reward = ProfileStore.awardStars({
+          sessionId: `mp_${this.roomCode}_${this.quizData.id}`,
+          correctCount: this.correctCount,
+          podiumRank: rank,
+          quizTitle: this.quizData.title,
+          score: this.score
+        });
+
+        SoundFX.fanfare();
+        ResultsScreen.showStudentResults({
+          title: this.quizData.title,
+          score: this.score,
+          correctCount: this.correctCount,
+          totalQuestions: this.quizData.questions.length,
+          reward,
+          podiumPlayers: allPlayers.slice(0, 3),
+          questions: this.quizData.questions
+        });
+      }
+    };
+    window.MultiplayerStudent = MultiplayerStudent;
+
+    /* ==========================================================================
+       10. UNRESTRICTED SOLO PRACTICE ENGINE (1 TO 50+ QUESTIONS)
+       ========================================================================== */
+    const SoloPractice = {
+      selectedAge: '',
+      questions: [],
+      currentIdx: 0,
+      score: 0,
+      correctCount: 0,
+      quizTitle: '',
+      sessionId: '',
+      timerInterval: null,
+
+      selectAge(ageLabel, btnEl) {
+        this.selectedAge = ageLabel;
+        document.querySelectorAll('.solo-age-btn').forEach(b => {
+          b.classList.remove('bg-emerald-500', 'text-white', 'border-emerald-600');
+          b.classList.add('bg-white', 'text-gray-700', 'border-emerald-200');
+        });
+        btnEl.classList.remove('bg-white', 'text-gray-700', 'border-emerald-200');
+        btnEl.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
+      },
+
+      async start() {
+        const topic = document.getElementById('solo-topic').value.trim();
+        if (!topic) {
+          UI.toast('Please enter a topic to practice!', 'error');
+          return;
+        }
+        if (!this.selectedAge) {
+          UI.toast('Please select a Learner Age Group first.', 'error');
+          return;
+        }
+        const level = document.getElementById('solo-level').value;
+        const difficulty = document.getElementById('solo-difficulty').value;
+        const count = Math.min(100, Math.max(1, parseInt(document.getElementById('solo-count').value || '10', 10)));
+
+        const btn = document.getElementById('solo-start-btn');
+        const loader = document.getElementById('solo-loading');
+        btn.disabled = true;
+        loader.classList.remove('hidden');
+
+        try {
+          const generated = await QuizEngine.generateWithGemini({
+            topic,
+            subtopic: 'Comprehensive practice',
+            ageRange: this.selectedAge,
+            level,
+            difficulty,
+            count,
+            format: 'Mixed Interactive',
+            instructions: 'Create clear, progressive practice questions with helpful explanations.'
+          });
+          this.launchWithQuestions(`${topic} Practice`, generated, 25);
+        } catch (err) {
+          UI.toast('Unable to generate relevant questions. Please try again.', 'error');
+        } finally {
+          btn.disabled = false;
+          loader.classList.add('hidden');
+        }
+      },
+
+      launchWithQuestions(title, questions, timePerQ = 25) {
+        this.quizTitle = title;
+        this.questions = questions;
+        this.currentIdx = 0;
+        this.score = 0;
+        this.correctCount = 0;
+        this.sessionId = 'solo_' + Date.now();
+        this.renderQuestion();
+      },
+
+      renderQuestion() {
+        const q = this.questions[this.currentIdx];
+        UI.navigate('gameplay');
+        document.getElementById('game-mode-badge').textContent = 'SOLO PRACTICE';
+        document.getElementById('host-gameplay-controls').classList.add('hidden');
+        document.getElementById('game-score-pill').classList.remove('hidden');
+        document.getElementById('game-player-score').textContent = this.score;
+        document.getElementById('game-feedback-banner').classList.add('hidden');
+        document.getElementById('game-interim-leaderboard').classList.add('hidden');
+
+        document.getElementById('game-q-current').textContent = this.currentIdx + 1;
+        document.getElementById('game-q-total').textContent = this.questions.length;
+        document.getElementById('game-format-tag').textContent = q.type;
+        document.getElementById('game-question-text').textContent = q.question;
+        document.getElementById('game-timer-value').textContent = '∞';
+
+        GameplayRenderer.renderOptions(q, (selectedIdx) => this.handleAnswer(selectedIdx), false);
+      },
+
+      handleAnswer(selectedIdx) {
+        const q = this.questions[this.currentIdx];
+        const isCorrect = selectedIdx === q.correctIndex;
+
+        GameplayRenderer.lockOptionsAfterChoice(selectedIdx);
+        GameplayRenderer.highlightCorrectOption(q.correctIndex);
+
+        if (isCorrect) {
+          this.correctCount += 1;
+          this.score += 100;
+          SoundFX.correct();
+        } else {
+          SoundFX.wrong();
+        }
+        document.getElementById('game-player-score').textContent = this.score;
+
+        const banner = document.getElementById('game-feedback-banner');
+        banner.className = isCorrect
+          ? 'max-w-4xl mx-auto mt-6 p-5 rounded-3xl border-2 bg-emerald-50 border-emerald-300 text-emerald-950 animate-pop'
+          : 'max-w-4xl mx-auto mt-6 p-5 rounded-3xl border-2 bg-rose-50 border-rose-300 text-rose-950 animate-pop';
+        banner.classList.remove('hidden');
+
+        document.getElementById('feedback-status-title').textContent = isCorrect
+          ? '🎉 Correct! (+2 ⭐)'
+          : `❌ Incorrect — Correct: ${q.options[q.correctIndex]}`;
+        document.getElementById('feedback-explanation-text').textContent = q.explanation || '';
+
+        const nextBtn = document.getElementById('solo-next-btn');
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = (this.currentIdx + 1 >= this.questions.length) ? 'Finish & Claim Stars ⭐' : 'Next Question →';
+      },
+
+      nextQuestion() {
+        if (this.currentIdx + 1 < this.questions.length) {
+          this.currentIdx += 1;
+          this.renderQuestion();
+        } else {
+          const reward = ProfileStore.awardStars({
+            sessionId: this.sessionId,
+            correctCount: this.correctCount,
+            podiumRank: 0,
+            quizTitle: this.quizTitle,
+            score: this.score
+          });
+          SoundFX.fanfare();
+          ResultsScreen.showStudentResults({
+            title: this.quizTitle,
+            score: this.score,
+            correctCount: this.correctCount,
+            totalQuestions: this.questions.length,
+            reward,
+            podiumPlayers: [{
+              nickname: ProfileStore.data.nickname,
+              avatar: ProfileStore.data.equippedAvatar,
+              score: this.score
+            }],
+            questions: this.questions
+          });
+        }
+      }
+    };
+    window.SoloPractice = SoloPractice;
+
+    /* ==========================================================================
+       11. GAMEPLAY ANSWER OPTIONS RENDERER (KAHOOT SHAPES & COLORS)
+       ========================================================================== */
+    const GameplayRenderer = {
+      styles: [
+        { cls: 'ans-red text-white', shape: '▲' },
+        { cls: 'ans-blue text-white', shape: '◆' },
+        { cls: 'ans-yellow text-gray-900', shape: '●' },
+        { cls: 'ans-green text-white', shape: '■' }
+      ],
+
+      renderOptions(q, onSelect, readOnly = false) {
+        const container = document.getElementById('game-answers-container');
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${q.options.map((opt, idx) => {
+              const st = this.styles[idx % 4];
+              return `
+                <button type="button" data-opt-idx="${idx}" ${readOnly ? 'disabled' : ''}
+                  class="game-opt-btn btn-push ${st.cls} rounded-2xl p-5 sm:p-6 text-left flex items-center gap-4 font-display font-bold text-lg sm:text-xl transition">
+                  <span class="w-10 h-10 rounded-xl bg-black/15 flex items-center justify-center text-xl shrink-0">${st.shape}</span>
+                  <span class="leading-snug">${this.escapeHtml(opt)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        if (!readOnly && onSelect) {
+          container.querySelectorAll('.game-opt-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const idx = parseInt(btn.getAttribute('data-opt-idx'), 10);
+              onSelect(idx);
+            });
+          });
+        }
+      },
+
+      lockOptionsAfterChoice(chosenIdx) {
+        document.querySelectorAll('.game-opt-btn').forEach(btn => {
+          btn.disabled = true;
+          const idx = parseInt(btn.getAttribute('data-opt-idx'), 10);
+          if (idx === chosenIdx) {
+            btn.classList.add('ring-4', 'ring-gray-900', 'scale-[1.01]');
+          } else {
+            btn.classList.add('opacity-45');
+          }
+        });
+      },
+
+      highlightCorrectOption(correctIdx) {
+        document.querySelectorAll('.game-opt-btn').forEach(btn => {
+          btn.disabled = true;
+          const idx = parseInt(btn.getAttribute('data-opt-idx'), 10);
+          if (idx === correctIdx) {
+            btn.classList.remove('opacity-45');
+            btn.classList.add('ring-4', 'ring-emerald-400', 'scale-[1.02]');
+          } else {
+            btn.classList.add('opacity-40');
+          }
+        });
+      },
+
+      escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      }
+    };
+
+    /* ==========================================================================
+       12. RESULTS & PODIUM SCREEN
+       ========================================================================== */
+    const ResultsScreen = {
+      showStudentResults({ title, score, correctCount, totalQuestions, reward, podiumPlayers, questions }) {
+        UI.navigate('results');
+        this.renderPodium(podiumPlayers);
+
+        document.getElementById('results-stars-card').classList.remove('hidden');
+        document.getElementById('results-stars-earned').textContent = reward.earned;
+        document.getElementById('results-stars-breakdown').textContent = `${reward.breakdown} • Accuracy: ${Math.round((correctCount / Math.max(1, totalQuestions)) * 100)}%`;
+
+        const review = document.getElementById('results-review-list');
+        review.innerHTML = `
+          <h4 class="font-display font-bold text-lg text-gray-800 mb-2">Question Review & Explanations</h4>
+          ${questions.map((q, i) => `
+            <div class="p-4 rounded-2xl bg-gray-50 border border-gray-200">
+              <div class="font-bold text-sm text-gray-900 mb-1">${i + 1}. ${q.question}</div>
+              <div class="text-xs font-extrabold text-emerald-700 mb-1">✓ Correct Answer: ${q.options[q.correctIndex]}</div>
+              <div class="text-xs text-gray-600">${q.explanation || ''}</div>
+            </div>
+          `).join('')}
+        `;
+      },
+
+      showMultiplayerHost(title, sortedPlayers) {
+        UI.navigate('results');
+        SoundFX.fanfare();
+        this.renderPodium(sortedPlayers.slice(0, 3));
+        document.getElementById('results-stars-card').classList.add('hidden');
+
+        const review = document.getElementById('results-review-list');
+        review.innerHTML = `
+          <h4 class="font-display font-bold text-lg text-gray-800 mb-2">Full Class Leaderboard (${sortedPlayers.length} Players)</h4>
+          ${sortedPlayers.map((p, idx) => `
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-pink-50/60 border border-pink-100">
+              <div class="flex items-center gap-3">
+                <span class="font-display font-bold text-pink-600 w-6">#${idx + 1}</span>
+                <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center">${renderPixelAvatarSVG(p.avatar, 'w-8 h-8')}</div>
+                <span class="font-bold text-gray-900">${p.nickname}</span>
+              </div>
+              <span class="font-display font-bold text-purple-700">${p.score || 0} pts</span>
+            </div>
+          `).join('')}
+        `;
+      },
+
+      renderPodium(players) {
+        const podium = document.getElementById('results-podium');
+        const medals = ['🥇 1st Place', '🥈 2nd Place', '🥉 3rd Place'];
+        const heights = ['sm:order-2 bg-amber-100 border-amber-400 py-7', 'sm:order-1 bg-slate-100 border-slate-300 py-5', 'sm:order-3 bg-orange-100 border-orange-300 py-4'];
+
+        podium.innerHTML = players.map((p, idx) => `
+          <div class="rounded-3xl border-2 ${heights[idx]} px-4 text-center shadow-sm">
+            <div class="text-xs font-extrabold uppercase mb-2">${medals[idx]}</div>
+            <div class="w-16 h-16 mx-auto mb-2 rounded-2xl bg-white flex items-center justify-center shadow-xs">
+              ${renderPixelAvatarSVG(p.avatar, 'w-14 h-14')}
+            </div>
+            <div class="font-display font-bold text-lg text-gray-900 truncate">${p.nickname}</div>
+            <div class="font-extrabold text-sm text-pink-600">${p.score || 0} pts</div>
+          </div>
+        `).join('');
+      }
+    };
+
+    /* ==========================================================================
+       13. PROFILE MODAL & STAR SHOP ⭐ MODAL
+       ========================================================================== */
+    const ProfileModal = {
+      open() {
+        document.getElementById('profile-nickname-input').value = ProfileStore.data.nickname;
+        this.renderGrid();
+        document.getElementById('profile-modal').classList.remove('hidden');
+      },
+      close() {
+        document.getElementById('profile-modal').classList.add('hidden');
+      },
+      saveNickname() {
+        const val = document.getElementById('profile-nickname-input').value.trim();
+        if (!val) {
+          UI.toast('Please enter a valid nickname.', 'error');
+          return;
+        }
+        ProfileStore.data.nickname = val;
+        ProfileStore.save();
+        UI.toast(`Nickname updated to ${val}!`, 'success');
+      },
+      equip(avatarId) {
+        if (!ProfileStore.data.unlockedAvatars.includes(avatarId)) return;
+        ProfileStore.data.equippedAvatar = avatarId;
+        ProfileStore.save();
+        this.renderGrid();
+        SoundFX.correct();
+        UI.toast('New Pixel Avatar equipped!', 'success');
+      },
+      renderGrid() {
+        const grid = document.getElementById('profile-avatars-grid');
+        grid.innerHTML = AVATAR_CATALOG.map(av => {
+          const unlocked = ProfileStore.data.unlockedAvatars.includes(av.id);
+          const equipped = ProfileStore.data.equippedAvatar === av.id;
+          return `
+            <div class="rounded-2xl border-2 p-3 text-center ${equipped ? 'border-pink-500 bg-pink-50/60' : 'border-gray-100 bg-white'}">
+              <div class="text-[10px] font-extrabold uppercase text-gray-400 mb-1">${av.rarity}</div>
+              <div class="w-16 h-16 mx-auto mb-2 rounded-2xl flex items-center justify-center ${unlocked ? '' : 'opacity-40 grayscale'}">
+                ${renderPixelAvatarSVG(av.id, 'w-14 h-14')}
+              </div>
+              <div class="font-bold text-xs text-gray-900 truncate mb-2">${av.name}</div>
+              ${equipped
+                ? `<button disabled class="w-full py-1.5 rounded-xl bg-pink-500 text-white font-extrabold text-xs">Equipped ✓</button>`
+                : unlocked
+                  ? `<button onclick="ProfileModal.equip('${av.id}')" class="w-full py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-700 font-extrabold text-xs">Equip</button>`
+                  : `<button onclick="ProfileModal.close(); ShopModal.open();" class="w-full py-1.5 rounded-xl bg-amber-100 text-amber-800 font-extrabold text-xs">🔒 ${av.price} ⭐</button>`
+              }
+            </div>
+          `;
+        }).join('');
+      }
+    };
+    window.ProfileModal = ProfileModal;
+
+    const ShopModal = {
+      open() {
+        this.render();
+        document.getElementById('shop-modal').classList.remove('hidden');
+      },
+      close() {
+        document.getElementById('shop-modal').classList.add('hidden');
+      },
+      buyOrEquip(avatarId) {
+        const av = AVATAR_CATALOG.find(a => a.id === avatarId);
+        if (!av) return;
+
+        const unlocked = ProfileStore.data.unlockedAvatars.includes(av.id);
+        if (unlocked) {
+          ProfileStore.data.equippedAvatar = av.id;
+          ProfileStore.save();
+          this.render();
+          UI.toast(`${av.name} equipped!`, 'success');
+          return;
+        }
+
+        if (ProfileStore.data.totalStars < av.price) {
+          SoundFX.wrong();
+          UI.toast('Not enough stars! Keep playing to earn more.', 'error');
+          return;
+        }
+
+        // Safely deduct stars (no negative balances) & unlock immediately
+        ProfileStore.data.totalStars = Math.max(0, ProfileStore.data.totalStars - av.price);
+        ProfileStore.data.unlockedAvatars.push(av.id);
+        ProfileStore.data.equippedAvatar = av.id;
+        ProfileStore.save();
+
+        SoundFX.fanfare();
+        this.render();
+        UI.toast(`Congratulations! New Avatar Unlocked: ${av.name}!`, 'success');
+      },
+
+      render() {
+        document.getElementById('shop-star-balance').textContent = ProfileStore.data.totalStars;
+        const grid = document.getElementById('shop-items-grid');
+        const rarityColors = {
+          STARTER: 'bg-gray-100 text-gray-600',
+          COMMON: 'bg-emerald-100 text-emerald-700',
+          RARE: 'bg-sky-100 text-sky-700',
+          EPIC: 'bg-purple-100 text-purple-700',
+          LEGENDARY: 'bg-amber-100 text-amber-800'
+        };
+
+        grid.innerHTML = AVATAR_CATALOG.map(av => {
+          const unlocked = ProfileStore.data.unlockedAvatars.includes(av.id);
+          const equipped = ProfileStore.data.equippedAvatar === av.id;
+          return `
+            <div class="rounded-3xl border-2 p-4 text-center flex flex-col justify-between transition ${equipped ? 'border-pink-500 bg-pink-50/50 shadow-md' : 'border-gray-100 bg-white hover:border-amber-300'}">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase mb-2 ${rarityColors[av.rarity]}">${av.rarity}</span>
+                <div class="w-20 h-20 mx-auto mb-2.5 rounded-2xl flex items-center justify-center">
+                  ${renderPixelAvatarSVG(av.id, 'w-16 h-16')}
+                </div>
+                <div class="font-display font-bold text-sm text-gray-900 mb-3">${av.name}</div>
+              </div>
+
+              ${equipped
+                ? `<button disabled class="w-full py-2 rounded-xl bg-pink-500 text-white font-extrabold text-xs">Equipped ✓</button>`
+                : unlocked
+                  ? `<button onclick="ShopModal.buyOrEquip('${av.id}')" class="w-full py-2 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-700 font-extrabold text-xs btn-push">Equip</button>`
+                  : `<button onclick="ShopModal.buyOrEquip('${av.id}')" class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-300 to-yellow-400 hover:from-amber-400 hover:to-yellow-500 text-gray-900 font-extrabold text-xs shadow-xs btn-push">⭐ ${av.price}</button>`
+              }
+            </div>
+          `;
+        }).join('');
+      }
+    };
+    window.ShopModal = ShopModal;
+
+    /* ==========================================================================
+       14. BLOOMIE BUNNY AI GUIDE ASSISTANT
+       ========================================================================== */
+    const BunnyAssistant = {
+      toggle() {
+        document.getElementById('bunny-chat-panel').classList.toggle('hidden');
+      },
+      async send() {
+        const input = document.getElementById('bunny-input');
+        const msg = input.value.trim();
+        if (!msg) return;
+        input.value = '';
+
+        const box = document.getElementById('bunny-messages');
+        box.innerHTML += `<div class="p-3 rounded-2xl bg-pink-500 text-white font-semibold ml-6">${this.escapeHtml(msg)}</div>`;
+        const typingId = 'bunny_typing_' + Date.now();
+        box.innerHTML += `<div id="${typingId}" class="p-3 rounded-2xl bg-white border border-pink-100 text-gray-400 font-semibold mr-6">🐰 Thinking...</div>`;
+        box.scrollTop = box.scrollHeight;
+
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=`;
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: msg }] }],
+              systemInstruction: { parts: [{ text: "You are Bloomie Bunny, a friendly, concise educational tutor inside the BLOOMIE quiz app. Explain English grammar, vocabulary, or app usage clearly in 2-4 sentences." }] }
+            })
+          });
+          const data = await res.json();
+          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Let's practice! Click Solo Practice or Join a Game with your teacher's PIN! 🌸";
+          const typingEl = document.getElementById(typingId);
+          if (typingEl) typingEl.outerHTML = `<div class="p-3 rounded-2xl bg-white border border-pink-100 text-gray-800 font-semibold mr-6">🐰 ${this.escapeHtml(reply)}</div>`;
+        } catch (e) {
+          const typingEl = document.getElementById(typingId);
+          if (typingEl) typingEl.outerHTML = `<div class="p-3 rounded-2xl bg-white border border-pink-100 text-gray-800 font-semibold mr-6">🐰 You can join any live game using the 6-character PIN, or practice unlimited questions in Solo Practice!</div>`;
+        }
+        box.scrollTop = box.scrollHeight;
+      },
+      escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      }
+    };
+    window.BunnyAssistant = BunnyAssistant;
+
+    /* ==========================================================================
+       15. NAVIGATION & UI HELPERS
+       ========================================================================== */
+    const UI = {
+      views: ['home', 'host-setup', 'quiz-editor', 'host-lobby', 'join', 'solo-setup', 'gameplay', 'results', 'my-quizzes', 'progress'],
+
+      navigate(viewName) {
+        this.views.forEach(v => {
+          const el = document.getElementById(`view-${v}`);
+          if (el) el.classList.add('hidden');
+        });
+        const target = document.getElementById(`view-${viewName}`);
+        if (target) target.classList.remove('hidden');
+
+        if (viewName === 'my-quizzes') this.renderSavedQuizzes();
+        if (viewName === 'progress') this.renderProgress();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      renderSavedQuizzes() {
+        const saved = JSON.parse(localStorage.getItem('bloomie_saved_quizzes') || '[]');
+        const grid = document.getElementById('saved-quizzes-grid');
+        if (saved.length === 0) {
+          grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-10 text-center border border-pink-100">
+            <p class="font-display text-xl font-bold text-gray-700 mb-2">No saved quizzes yet!</p>
+            <p class="text-sm text-gray-500 mb-4">Generate your first AI quiz and click Save Quiz in the editor.</p>
+            <button onclick="UI.navigate('host-setup')" class="px-5 py-2.5 rounded-xl bg-pink-500 text-white font-bold text-sm">Create Quiz ✨</button>
+          </div>`;
+          return;
+        }
+        grid.innerHTML = saved.map((qz, idx) => `
+          <div class="bg-white rounded-3xl border-2 border-pink-100 p-5 shadow-xs flex flex-col justify-between">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-700 font-extrabold text-xs">${qz.topic}</span>
+              <h3 class="font-display text-xl font-bold text-gray-900 mt-2 mb-1">${qz.title}</h3>
+              <p class="text-xs text-gray-500 font-bold mb-4">${qz.questions.length} Questions • ${qz.ageRange || 'All Ages'}</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="UI.loadSavedQuiz(${idx})" class="flex-1 py-2.5 rounded-xl bg-pink-500 text-white font-bold text-xs btn-push">Open & Host</button>
+              <button onclick="UI.deleteSavedQuiz(${idx})" class="px-3 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">🗑</button>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      loadSavedQuiz(idx) {
+        const saved = JSON.parse(localStorage.getItem('bloomie_saved_quizzes') || '[]');
+        if (!saved[idx]) return;
+        QuizEngine.currentQuiz = saved[idx];
+        QuizEditor.render();
+        this.navigate('quiz-editor');
+      },
+
+      deleteSavedQuiz(idx) {
+        const saved = JSON.parse(localStorage.getItem('bloomie_saved_quizzes') || '[]');
+        saved.splice(idx, 1);
+        localStorage.setItem('bloomie_saved_quizzes', JSON.stringify(saved));
+        this.renderSavedQuizzes();
+      },
+
+      renderProgress() {
+        const d = ProfileStore.data;
+        document.getElementById('prog-total-stars').textContent = d.totalStars;
+        document.getElementById('prog-quizzes-count').textContent = d.completedQuizzes;
+        document.getElementById('prog-avatars-count').textContent = `${d.unlockedAvatars.length}/${AVATAR_CATALOG.length}`;
+        const bestVals = Object.values(d.bestScores || {});
+        document.getElementById('prog-best-score').textContent = bestVals.length ? Math.max(...bestVals) : 0;
+
+        const hist = document.getElementById('prog-history-list');
+        if (!d.history || d.history.length === 0) {
+          hist.innerHTML = `<p class="text-sm text-gray-500 font-semibold">Complete a Solo Practice or Live Multiplayer quiz to record your progress!</p>`;
+          return;
+        }
+        hist.innerHTML = d.history.map(item => `
+          <div class="flex items-center justify-between p-3.5 rounded-2xl bg-pink-50/40 border border-pink-100">
+            <div>
+              <div class="font-bold text-sm text-gray-900">${item.title}</div>
+              <div class="text-xs text-gray-500">${item.date} • ${item.correctCount} correct</div>
+            </div>
+            <div class="text-right">
+              <div class="font-display font-bold text-amber-500">+${item.starsEarned} ⭐</div>
+              <div class="text-xs font-bold text-purple-600">${item.score} pts</div>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      toast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+          success: 'bg-emerald-600 text-white border-emerald-400',
+          error: 'bg-rose-600 text-white border-rose-400',
+          info: 'bg-gray-900 text-white border-gray-700'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border font-bold text-sm animate-pop ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3400);
+      }
+    };
+    window.UI = UI;
+
+    /* ==========================================================================
+       16. INITIALIZE APPLICATION & AUTO-DETECT ?pin= QR URL PARAMETER
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', async () => {
+      SoundFX.updateIcon();
+      ProfileStore.load();
+      await CloudDB.init();
+
+      // Auto-fill PIN if student scanned QR code (?pin=XXXXXX)
+      const params = new URLSearchParams(window.location.search);
+      const pinParam = params.get('pin');
+      if (pinParam) {
+        const cleanPin = pinParam.trim().toUpperCase();
+        document.getElementById('join-pin-input').value = cleanPin;
+        UI.navigate('join');
+        UI.toast(`Room PIN ${cleanPin} detected! Enter your nickname to join.`, 'success');
+      }
+    });
+  </script>
+</body>
+</html>
